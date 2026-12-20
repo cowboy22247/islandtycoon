@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>西瓜君環島大亨</title>
+<meta name="description" content="原創台灣環島買地桌遊：蓋攤位收過路費、抽籤詩紅包、每隔幾輪全員比小遊戲。免安裝，手機點連結就能 2～4 人連線。">
+<meta property="og:title" content="西瓜君環島大亨">
+<meta property="og:description" content="原創台灣環島買地桌遊：蓋攤位收過路費、抽籤詩紅包、每隔幾輪全員比小遊戲。免安裝，手機點連結就能 2～4 人連線。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cowboy22247.github.io/islandtycoon/">
+<meta property="og:image" content="https://cowboy22247.github.io/islandtycoon/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg:#f6efe2; --ink:#3b2f2a; --card:#fffaf0; --line:#d9c9ad; --accent:#e8553d; --soft:#8a7a6a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+  body { min-height:100dvh; display:flex; justify-content:center; }
+  #app { width:100%; max-width:560px; padding:10px 10px 24px; }
+  h1 { font-size:22px; margin:8px 0 4px; text-align:center; }
+  .sub { text-align:center; color:var(--soft); font-size:13px; margin-bottom:14px; }
+  button { font:inherit; color:inherit; border:2px solid var(--ink); background:var(--card); border-radius:12px;
+    padding:10px 14px; cursor:pointer; box-shadow:0 3px 0 var(--ink); }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+  button.primary { background:var(--accent); color:#fff; font-weight:700; }
+  button.small { padding:6px 10px; font-size:13px; border-radius:9px; }
+  button:disabled { opacity:.45; cursor:default; }
+  select { font:inherit; padding:8px; border-radius:9px; border:2px solid var(--ink); background:var(--card); color:var(--ink); }
+
+  .charpv { display:flex; align-items:center; gap:10px; background:var(--card); border:2px solid var(--line); border-radius:14px; padding:2px 12px 2px 4px; margin:6px 0; }
+  .charpv canvas { width:84px; height:84px; flex:none; }
+  #charinfo b { display:block; font-size:16px; }
+  #charinfo span { font-size:13px; color:var(--soft); font-weight:600; }
+  .slot { display:flex; gap:8px; align-items:center; background:var(--card); border:2px solid var(--line);
+    border-radius:14px; padding:10px; margin-bottom:8px; }
+  .slot .no { font-weight:700; width:54px; }
+  .nameinput { font:inherit; padding:8px 6px; border:2px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); min-width:0; }
+  .slot input.no { width:72px; font-weight:700; }
+  .slot select { flex:1; min-width:0; }
+
+  #stage { position:relative; aspect-ratio:1/1.04; border:3px solid var(--ink); border-radius:16px; overflow:hidden;
+    background:#bfe9f7; }
+  #hud { position:absolute; top:8px; left:10px; right:60px; pointer-events:none; z-index:2;
+    text-shadow:0 0 4px #fff, 0 0 4px #fff; }
+  #turn { font-weight:800; font-size:16px; }
+  #round { color:#6b5a4a; font-size:12px; margin-left:6px; font-weight:600; }
+  #newsbar { pointer-events:auto; cursor:pointer; display:inline-block; margin-top:5px; padding:2px 9px; font-size:12px; font-weight:700; text-shadow:none;
+    background:#fff6d8; border:2px solid var(--ink); border-radius:999px; }
+  #speed { position:absolute; top:8px; right:8px; z-index:2; }
+  #log { font-size:12px; line-height:1.5; height:4.6em; overflow:auto; margin-top:8px; padding:4px 8px;
+    background:var(--card); border:2px solid var(--line); border-radius:10px; }
+  #log div:first-child { font-weight:700; }
+  #ticker { display:flex; width:100%; justify-content:space-around; gap:4px; margin-top:8px; padding:6px 8px; font-size:13px; font-weight:700; }
+  #ticker.open { background:#ffe9b8; }
+  #ticker .up, #detail .up { color:#e0412b; }
+  #ticker .down, #detail .down { color:#2e9d4c; }
+  #detail .stk td { padding:4px 10px 4px 0; vertical-align:middle; }
+  #detail .stk .spark { letter-spacing:1px; line-height:1; } /* 第 336 輪：股市走勢小圖 */
+
+  #players { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:6px; margin:10px 0; }
+  .pl { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:6px 8px; font-size:12px; }
+  .pl.cur { border-color:var(--ink); box-shadow:0 3px 0 var(--ink); }
+  .pl.out { opacity:.4; }
+  .pl b { font-size:14px; white-space:nowrap; }
+  .pl .cash { font-size:16px; font-weight:700; }
+  #actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; min-height:48px; }
+  #actions:not(:empty) { position:sticky; bottom:0; z-index:6; background:var(--bg); padding:8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); } /* 第 283 輪：輪到你時按鈕黏在畫面底部（375×667 小手機的擲骰子、便利商店原本在螢幕外，要捲下去才按得到）；電腦回合沒按鈕就不黏 */
+  #hand { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
+  .cardbtn { padding:6px 8px 5px; font-size:12px; font-weight:700; border-radius:10px; min-width:62px;
+    background:linear-gradient(#fffdf2,#ffe9b8); line-height:1.25; }
+  .cardbtn span { display:block; font-size:22px; }
+  .cardbtn.off { opacity:.5; }
+  .cardbtn.sel { background:#ffd27a; transform:translateY(-4px); box-shadow:0 7px 0 var(--ink); }
+  #actions small { font-weight:600; }
+  #hint { text-align:center; font-size:13px; color:var(--soft); margin:6px 0; min-height:18px; }
+  #detail { background:var(--card); border:2px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; font-size:13px; }
+  #detail h3 { margin:0 0 4px; font-size:15px; }
+  #detail .row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  #detail table { border-collapse:collapse; margin-top:4px; }
+  #detail td { padding:1px 10px 1px 0; }
+  #over { position:fixed; inset:0; background:rgba(40,30,20,.6); display:flex; align-items:center; justify-content:center; padding:20px; z-index:10; }
+  #over .box { background:var(--card); border:3px solid var(--ink); border-radius:18px; padding:20px; width:100%; max-width:360px; text-align:center; }
+  #over ol { text-align:left; padding-left:26px; }
+  #over .box { max-height:calc(100vh - 40px); overflow-y:auto; }
+  .chart { border-top:2px dashed var(--line); margin-top:10px; padding-top:10px; font-size:14px; text-align:left; }
+  .chart svg { display:block; width:100%; height:auto; margin-top:4px; }
+  .chart .legend { display:flex; gap:12px; align-items:center; font-size:13px; }
+  .chart .legend i { display:inline-block; width:14px; height:4px; border-radius:2px; margin-right:3px; vertical-align:middle; }
+  .chart .legend em { margin-left:auto; font-style:normal; color:var(--soft); font-size:12px; }
+  .awards { text-align:left; border-top:2px dashed var(--line); margin:10px 0 14px; padding-top:10px; font-size:14px; }
+  .quest { font-size:12px; color:#8a5a00; font-weight:700; }
+  .quest.done { color:#2e9d4c; }
+  .hl { padding:3px 0; line-height:1.45; }
+  .award { display:flex; justify-content:space-between; gap:10px; padding:4px 0; }
+  .award span:first-child { font-weight:700; white-space:nowrap; }
+  .award span:last-child { text-align:right; }
+  .award small { display:block; color:var(--soft); font-size:12px; }
+  #mini, #miniresult { position:fixed; inset:0; background:rgba(40,30,20,.72); display:flex; align-items:center; justify-content:center; padding:12px; z-index:9; }
+  .mbox { background:var(--card); border:3px solid var(--ink); border-radius:18px; padding:14px; width:100%; max-width:480px; text-align:center; }
+  .mbox h2 { margin:0 0 2px; font-size:20px; }
+  .mwho { font-weight:800; color:var(--accent); }
+  .mdesc { font-size:13px; color:var(--soft); margin:2px 0 6px; }
+  .mbar { display:flex; justify-content:space-between; font-weight:800; font-size:16px; min-height:22px; padding:0 4px; }
+  .marea { position:relative; height:min(52dvh,360px); margin-top:4px; border:2px solid var(--line); border-radius:14px; overflow:hidden;
+    background:linear-gradient(#dff3fb,#fff6d8); touch-action:none; user-select:none; -webkit-user-select:none;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+  .mtip { font-size:13px; color:var(--soft); font-weight:600; }
+  .mgo, .mbig { font-size:24px; padding:16px 40px; }
+  .mcount { font-size:110px; font-weight:900; }
+  .mcup { font-size:110px; line-height:1; background:none; border:none; box-shadow:none; padding:10px 30px; transition:transform .05s; touch-action:none; }
+  .mcup:active { box-shadow:none; }
+  .mballoon { position:absolute; width:60px; height:70px; padding:0; border-radius:50% 50% 50% 50% / 44% 44% 56% 56%; box-shadow:inset -8px -10px 0 rgba(0,0,0,.15); touch-action:none; }
+  .mballoon:active { transform:none; box-shadow:inset -8px -10px 0 rgba(0,0,0,.15); }
+  .mclock { font-size:72px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .mdrop, .mbasket { position:absolute; transform:translate(-50%,-50%); pointer-events:none; line-height:1; }
+  .mdrop { font-size:36px; }
+  .mbasket { font-size:54px; top:88%; left:50%; }
+  .mbasket.hit { filter:hue-rotate(-40deg) saturate(3); }
+  #help { position:fixed; inset:0; background:rgba(40,30,20,.6); display:flex; align-items:center; justify-content:center; padding:12px; z-index:30; }
+  #help .box { background:var(--card); border:3px solid var(--ink); border-radius:18px; padding:14px 16px; width:100%; max-width:520px; max-height:calc(100dvh - 24px); overflow-y:auto; text-align:left; font-size:14px; }
+  #help h2 { margin:0 0 8px; text-align:center; }
+  #help p { margin:6px 0; line-height:1.5; }
+  .hsec { border-top:2px solid var(--line); padding:8px 0; }
+  #nudge { display:block; margin:6px auto 0; }
+  .gdist { font-size:12px; color:#8a5a00; margin-right:6px; white-space:nowrap; }
+  .minion { font-size:12px; color:var(--soft); }
+  #tip { margin:6px auto 0; max-width:520px; padding:6px 10px; border-radius:10px; background:#fff6d6; border:1px dashed #e0b84a; font-size:13px; color:#6b4e00; text-align:center; }
+  #turntimer { text-align:center; font-weight:800; font-size:15px; color:#8a5a00; margin-top:4px; display:none; } /* 第 287 輪：倒數改顯示在按鈕列上（見 #actions[data-timer]） */
+  #actions[data-timer]:not(:empty)::before { content:attr(data-timer); flex-basis:100%; text-align:center; font-weight:800; font-size:15px; color:#8a5a00; margin-bottom:-2px; }
+  #actions[data-timer][data-hurry]::before { color:#c0392b; }
+  #turntimer.hurry { color:#c0392b; }
+  #emotes { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:6px 0; }
+  #emotes button { font-size:20px; padding:4px 10px; }
+  .prow { grid-template-columns:7.5em 1fr auto; align-items:center; }
+  .cstats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:10px 0; text-align:center; }
+  .cstat b { display:block; font-size:19px; }
+  .cstat span { font-size:12px; color:var(--soft); }
+  .cbadges { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:6px; margin-top:8px; }
+  .cbadge { border:2px solid var(--line); border-radius:12px; padding:6px 4px; text-align:center; font-size:12px; }
+  .cbadge i { display:block; font-style:normal; font-size:26px; line-height:1.2; }
+  .cbadge span { display:block; font-weight:700; }
+  .cbadge em { font-style:normal; color:var(--soft); }
+  .cbadge.none { opacity:.45; }
+  .cbadge.none i { filter:grayscale(1); }
+  .hsec summary { cursor:pointer; font-weight:800; font-size:15px; }
+  .dskins { text-align:center; margin:4px 0 10px; }
+  .dskins > div { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px; }
+  .dskins button.on { outline:3px solid #f2a33a; outline-offset:1px; }
+  .dskins button[disabled] { opacity:.5; cursor:default; }
+  .dunlock { text-align:center; font-weight:800; color:#e0412b; }
+  .hrow { display:grid; grid-template-columns:8.5em 1fr; gap:8px; padding:5px 0; border-bottom:1px dashed var(--line); }
+  .hrow span { color:var(--soft); }
+  #helpclose { display:block; margin:12px auto 0; }
+  #music.off, #voice.off { opacity:.45; }
+  .opts { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:8px 12px; margin-top:8px; font-size:14px; }
+  .opts summary { cursor:pointer; font-weight:700; }
+  .opts label { display:block; padding:7px 0; cursor:pointer; }
+  .opts input { width:18px; height:18px; vertical-align:-3px; margin-right:6px; }
+  .optnote { color:var(--soft); font-size:12px; }
+  .morder { width:100%; padding:8px; }
+  .mgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:330px; margin:0 auto 6px; }
+  .mtile { font-size:26px; font-weight:900; padding:10px 0; line-height:1.1; touch-action:none; }
+  .mtile small { display:block; font-size:18px; font-weight:400; }
+  .mtile.done { visibility:hidden; }
+  .mtile.bad { background:#e8553d; color:#fff; }
+  .mpour { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; }
+  .mglass { position:relative; width:110px; height:170px; border:4px solid var(--ink); border-top:none; border-radius:0 0 18px 18px; overflow:hidden; background:#fff; }
+  .mfill { position:absolute; left:0; right:0; bottom:0; height:0%; background:linear-gradient(#e8c9a0,#b98a5e); }
+  .mline { position:absolute; left:0; right:0; bottom:80%; border-top:3px dashed #e8553d; }
+  .mhold { touch-action:none; user-select:none; -webkit-user-select:none; }
+  .mq { font-size:18px; line-height:1.5; margin-bottom:10px; }
+  .mq b { font-size:22px; }
+  .mopts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:330px; margin:0 auto 8px; }
+  .mopt { font-size:20px; font-weight:800; padding:16px 0; touch-action:none; }
+  .mopt.bad { background:#e8553d; color:#fff; }
+  .mdart { display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; padding:0 10px; }
+  .mboard { position:relative; width:100%; max-width:320px; height:70px; border:3px solid var(--ink); border-radius:12px; background:linear-gradient(90deg,#fff 0,#fff 30%,#ffe2a8 30%,#ffe2a8 42%,#ffb1a3 42%,#ffb1a3 58%,#ffe2a8 58%,#ffe2a8 70%,#fff 70%); overflow:hidden; }
+  .mbull { position:absolute; left:50%; top:50%; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#e8553d; }
+  .maim { position:absolute; top:0; bottom:0; width:4px; margin-left:-2px; background:var(--ink); }
+  .mhole { position:absolute; top:50%; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:#333; opacity:.7; }
+  .mthrow { touch-action:none; }
+  .mholes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:300px; margin:0 auto 6px; }
+  .mmole { font-size:34px; line-height:1.2; padding:10px 0; touch-action:none; background:#d9c19a; }
+  .mmole.bad { background:#e8553d; }
+  .mneon { font-size:72px; font-weight:900; text-align:center; background:#1d1b2e; border-radius:14px; padding:14px 0; margin:0 auto 10px; max-width:300px; text-shadow:0 0 12px currentColor; }
+  .mneon.bad { animation:mshake .3s; }
+  @keyframes mshake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+  @keyframes overpop { from { opacity:0; transform:translateY(10px) scale(.95); } to { opacity:1; transform:none; } }
+  #over li.overwin { font-weight:800; }
+  @media (prefers-reduced-motion: reduce) { #over li, #over .awards .hl, #over .awards > b { animation:none !important; } }
+  .mfruit { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; width:100%; max-width:320px; min-height:120px; padding:8px; border:3px solid var(--ink); border-radius:12px; background:#fffaf0; position:relative; }
+  .mfruit i { font-size:28px; font-style:normal; line-height:1.15; }
+  .mfruit.covered i { visibility:hidden; }
+  .mfruit.covered::after { content:'❓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:56px; background:#ffe8b8; border-radius:9px; }
+  .mrps { display:flex; gap:28px; justify-content:center; }
+  .mrps div { display:flex; flex-direction:column; align-items:center; }
+  .mrps i { font-size:64px; font-style:normal; line-height:1.1; }
+  .mrpsb { display:flex; gap:10px; justify-content:center; }
+  .mrpsb button { font-size:30px; padding:10px 16px; touch-action:none; }
+  .mlane { position:relative; width:100%; max-width:320px; height:70px; border:3px solid var(--ink); border-radius:12px; overflow:hidden; background:linear-gradient(90deg,#7b1f1f,#b3392d); }
+  .mhit { position:absolute; left:12%; top:0; bottom:0; width:4px; margin-left:-2px; background:#ffd400; box-shadow:0 0 10px #ffd400; }
+  .mnote { position:absolute; top:50%; transform:translate(-50%,-50%); font-size:34px; font-style:normal; transition:opacity .15s; }
+  .mnote.ok { opacity:0; transform:translate(-50%,-50%) scale(1.6); }
+  .mnote.miss { opacity:.35; }
+  .mres.good { color:#2e7d32; font-weight:800; }
+  .mres.bad { color:#c0392b; font-weight:800; }
+  .mshelf { position:relative; width:100%; max-width:320px; height:210px; border:3px solid var(--ink); border-radius:12px; overflow:hidden;
+    background:linear-gradient(180deg,#f7d9a8 0 33.3%,#f3c98a 33.3% 66.6%,#efb96e 66.6%); }
+  .mprize { position:absolute; transform:translate(-50%,-50%); font-size:34px; line-height:1; transition:opacity .2s, transform .2s; }
+  .mprize::after { content:attr(data-pts); position:absolute; right:-10px; bottom:-6px; font-size:12px; font-weight:900; color:#7a4a12; }
+  .mprize.got { opacity:.25; transform:translate(-50%,-50%) scale(.8); }
+  .mhoop { position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; border:5px solid #e8553d; border-radius:50%; box-shadow:0 0 0 2px #fff8, inset 0 0 0 2px #fff8; pointer-events:none; }
+  .mpan { font-size:60px; text-align:center; line-height:1.1; }
+  .mheat { position:relative; height:26px; max-width:320px; margin:8px auto; border-radius:13px; background:linear-gradient(90deg,#fff3c4,#f5c04a 50%,#e0712b 85%,#5a2a10); overflow:hidden; border:2px solid var(--line); }
+  .mzone { position:absolute; top:0; bottom:0; width:16%; background:#ffe06680; border-left:2px solid #c99700; border-right:2px solid #c99700; }
+  .mline { position:absolute; top:-2px; bottom:-2px; width:4px; margin-left:-2px; background:#222; left:0; }
+  .mpond { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 40%, #6fc6ef, #2f86c6); }
+  .mfish { position:absolute; padding:0; background:none; border:none; box-shadow:none; line-height:1; touch-action:none; cursor:pointer; }
+  .mfish:active { transform:none; }
+  .mfish.gold { filter:drop-shadow(0 0 5px #ffd400) drop-shadow(0 0 3px #ffb300); }
+  .mnet { position:absolute; left:8px; bottom:6px; background:#fffc; border-radius:10px; padding:2px 8px; font-weight:800; font-size:14px; }
+  .mnet b { letter-spacing:-1px; color:#2e7d32; }
+  .mnet b.low { color:#c0392b; }
+  .mmotow { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .mmoto { position:relative; flex:1; width:min(300px,100%); background:#4a4a52; border-radius:12px; overflow:hidden; border-left:5px solid #f1c40f; border-right:5px solid #f1c40f; touch-action:none; }
+  .mmlane { position:absolute; top:0; bottom:0; width:4px; margin-left:-2px; background:repeating-linear-gradient(#fffb 0 18px, transparent 18px 36px); animation:mlanego .35s linear infinite; }
+  @keyframes mlanego { to { background-position-y:36px; } }
+  .mmotome, .mcar { position:absolute; transform:translate(-50%,-50%); line-height:1; pointer-events:none; }
+  .mmotome { top:84%; font-size:40px; transition:left .08s; filter:drop-shadow(0 2px 2px #0008); }
+  .mmotome.hit { animation:mhurt .7s; }
+  @keyframes mhurt { 0%,30%,60% { opacity:.25; } 15%,45%,100% { opacity:1; } }
+  .mcar { font-size:38px; top:-12%; transform:translate(-50%,-50%) rotate(90deg); } /* 機車圖示本來朝右，轉成朝下衝過來 */
+  .mcar.red { transform:translate(-50%,-50%); }
+  .mcar.red { font-size:30px; filter:drop-shadow(0 0 6px #ffd400); }
+  .mmotob { display:flex; gap:16px; }
+  .mmotob button { font-size:26px; padding:8px 34px; touch-action:none; }
+  .cquiz { margin-top:6px; font-size:14px; }
+  .dqq { margin:12px auto 8px; max-width:340px; font-size:19px; font-weight:800; text-align:center; line-height:1.45; }
+  .dqo { display:flex; flex-direction:column; gap:8px; width:min(320px,100%); margin:0 auto; }
+  .dqb, .dq { font-size:17px; padding:10px 12px; text-align:left; }
+  .dq { border:2px solid var(--line); border-radius:12px; background:#fff; color:#3b2f2a; }
+  .dq.ok { background:#c8f0d2; }
+  .dq.no { background:#ffd0c8; }
+  .cquiz ul { margin:6px 0 0; padding-left:20px; line-height:1.6; }
+  .cquiz li b { margin-left:8px; color:#2e9c55; }
+  .mqzw { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; width:100%; height:100%; padding:10px; box-sizing:border-box; }
+  .mqzq { min-height:2.8em; max-width:320px; font-size:18px; font-weight:800; text-align:center; line-height:1.4; }
+  .mqzb { display:flex; flex-direction:column; gap:8px; width:min(300px,100%); }
+  .mqzb button { font-size:17px; padding:10px 12px; text-align:left; touch-action:none; }
+  .mqzb button.hit { background:#c8f0d2; }
+  .mqzb button.bad { background:#ffd0c8; }
+  /* 第 325 輪：淨灘大作戰（上面一條是海、下面是沙灘） */
+  .mbew { position:relative; width:100%; height:100%; min-height:260px; background:linear-gradient(#6fd3ee 0 14%, #f6e2b3 14% 100%); border-radius:12px; overflow:hidden; }
+  .mbeit { position:absolute; width:66px; height:66px; padding:0; border-radius:50%; background:rgba(255,255,255,.6); border:2px dashed rgba(0,0,0,.15); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:30px; line-height:1; touch-action:none; box-shadow:none; }
+  .mbeit:active { transform:none; }
+  .mbeit small { font-size:11px; margin-top:3px; white-space:nowrap; }
+  .mbeit.hit { background:#c8f0d2; }
+  .mbeit.bad { background:#ffd0c8; }
+  .mbetip { position:absolute; left:0; right:0; top:3px; text-align:center; font-size:13px; font-weight:700; color:#0d4a5c; }
+  /* 第 310 輪：垃圾分類 */
+  .mgbw { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; width:100%; height:100%; padding:10px; box-sizing:border-box; }
+  .mgbitem { display:flex; flex-direction:column; align-items:center; gap:4px; min-height:104px; }
+  .mgbicon { font-size:64px; line-height:1; }
+  .mgbname { font-size:18px; }
+  .mgbb { display:flex; gap:8px; width:min(330px,100%); }
+  .mgbb button { flex:1; font-size:14px; padding:10px 2px; line-height:1.35; white-space:nowrap; touch-action:none; }
+  .mgbbin { display:block; font-size:28px; line-height:1.15; } /* 手機上桶子名字不要斷成兩行 */
+  .mgbb button.hit { background:#c8f0d2; }
+  .mgbb button.bad { background:#ffd0c8; }
+  /* 第 358 輪：宅配分區（跟垃圾分類長得像，但用自己的樣式名字） */
+  .mpkw { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; width:100%; height:100%; padding:10px; box-sizing:border-box; }
+  .mpkitem { display:flex; flex-direction:column; align-items:center; gap:4px; min-height:104px; }
+  .mpkicon { font-size:60px; line-height:1; }
+  .mpkname { font-size:24px; }
+  .mpkb { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; width:min(360px,100%); }
+  .mpkb button { font-size:14px; padding:10px 2px; line-height:1.35; white-space:nowrap; touch-action:none; }
+  .mpkzone { display:block; font-size:26px; line-height:1.15; }
+  .mpkb button.hit { background:#c8f0d2; }
+  .mpkb button.bad { background:#ffd0c8; }
+  /* 第 384 輪：冬至湯圓店 */
+  .mtyarea { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; width:100%; height:100%; padding:10px; box-sizing:border-box; }
+  .mtycus { font-size:17px; }
+  .mtyorder { display:flex; gap:16px; font-size:24px; font-weight:800; min-height:34px; align-items:center; }
+  .mtyorder span { display:flex; align-items:center; gap:4px; }
+  .mtybowl { font-size:34px; min-height:46px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px; max-width:320px; border-radius:12px; padding:2px 10px; transition:background .15s; }
+  .mtybowl.bad { background:#ffd0c8; }
+  .mtyb { display:inline-block; width:22px; height:22px; border-radius:50%; border:2px solid #0002; box-sizing:border-box; vertical-align:middle; flex:none; }
+  .mtyred { background:radial-gradient(circle at 35% 30%, #fff9 0 16%, #ff8496 22%, #e5485c); }
+  .mtywhite { background:radial-gradient(circle at 35% 30%, #fff 0 22%, #f6f2ea 30%, #d8d1c4); }
+  .mtysesame { width:28px; height:28px; background:radial-gradient(circle at 50% 55%, #2b2523 0 22%, #f7f4ee 28%, #dcd5c8); }
+  .mtybtns { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; width:min(360px,100%); }
+  .mtybtns button { font-size:14px; padding:10px 2px; line-height:1.35; white-space:nowrap; touch-action:none; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .mtpw { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .mtpstage { position:relative; flex:1; min-height:130px; width:min(320px,100%); border-radius:12px; overflow:hidden; border:3px solid #8a5a2b; background:linear-gradient(#fdf3dc 0 64%,#d9b98a 64%); }
+  .mtpshadow { position:absolute; left:50%; bottom:12%; width:64px; height:12px; margin-left:-32px; border-radius:50%; background:#0003; }
+  .mtptoy { position:absolute; left:50%; bottom:14%; width:90px; height:100px; margin-left:-45px; transform-origin:50% 100%; }
+  .mtpknob { position:absolute; left:50%; top:0; width:12px; height:16px; margin-left:-6px; border-radius:4px; background:linear-gradient(90deg,#6b3d16,#a8692d,#6b3d16); }
+  .mtpcap { position:absolute; left:0; top:10px; width:90px; height:22px; border-radius:50%; background:#b3261e; border:2px solid #7a160f; box-sizing:border-box; z-index:1; }
+  .mtpbody { position:absolute; left:0; top:20px; width:90px; height:66px; clip-path:polygon(0 0,100% 0,56% 100%,44% 100%); background:repeating-linear-gradient(90deg,#d8432f 0 15px,#f6c445 15px 30px,#2f80b9 30px 45px); }
+  .mtppeg { position:absolute; left:50%; bottom:0; width:4px; height:16px; margin-left:-2px; border-radius:0 0 2px 2px; background:linear-gradient(90deg,#888,#eee,#888); }
+  .mtpfx { position:absolute; left:50%; top:12%; font-size:28px; font-weight:normal; opacity:0; pointer-events:none; }
+  .mtpfx.on { animation:mtppop .45s ease-out; }
+  @keyframes mtppop { from { opacity:1; transform:translate(-50%,0) scale(.6); } to { opacity:0; transform:translate(-50%,-24px) scale(1.4); } }
+  .mtpspeed { width:min(320px,100%); height:8px; border-radius:4px; background:#0002; overflow:hidden; flex:none; }
+  .mtpspeed i { display:block; height:100%; width:50%; background:linear-gradient(90deg,#3aa76d,#f6c445); }
+  .mtpbar { position:relative; flex:none; width:min(280px,100%); height:24px; border-radius:12px; background:#e57373; overflow:hidden; border:2px solid #0003; box-sizing:border-box; }
+  .mtpy { position:absolute; left:25%; width:50%; top:0; bottom:0; background:#f6d365; }
+  .mtpg { position:absolute; left:38%; width:24%; top:0; bottom:0; background:#5cc178; }
+  .mtpp { position:absolute; left:46%; width:8%; top:0; bottom:0; background:#2e9c55; }
+  .mtpm { position:absolute; top:0; bottom:0; width:4px; margin-left:-2px; background:#222; border-radius:2px; box-shadow:0 0 0 2px #fff; }
+  .mtpb button { font-size:22px; padding:10px 32px; touch-action:none; }
+  .msdw { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .msdstage { position:relative; flex:1; min-height:140px; width:min(320px,100%); border-radius:12px; overflow:hidden; border:3px solid #8a5a2b; background:linear-gradient(#ffe2b8,#fff6e6 70%); }
+  .msdroad { position:absolute; left:0; right:0; bottom:0; height:26%; background:repeating-linear-gradient(90deg,#c9a36b 0 30px,#b88f58 30px 60px); }
+  .msdcar { position:absolute; left:50%; bottom:calc(20% + 30px); width:76px; height:86px; margin-left:-38px; transform-origin:50% 100%; }
+  .msdroof { position:absolute; left:-6px; top:0; width:88px; height:26px; clip-path:polygon(50% 0,100% 100%,0 100%); background:linear-gradient(#f6c445,#d99a1e); }
+  .msdbox { position:absolute; left:8px; top:24px; width:60px; height:50px; box-sizing:border-box; border:4px solid #f6c445; border-radius:6px; background:#b3261e; display:flex; align-items:center; justify-content:center; font-size:24px; }
+  .msdpole { position:absolute; left:-30px; bottom:0; width:136px; height:9px; border-radius:5px; background:linear-gradient(#a8692d,#6b3d16); }
+  .msdppl { position:absolute; left:50%; bottom:20%; transform:translateX(-50%); font-size:34px; letter-spacing:6px; line-height:1; white-space:nowrap; }
+  .msdbar { position:relative; flex:none; width:min(280px,100%); height:22px; border-radius:11px; background:#e57373; overflow:hidden; border:2px solid #0003; box-sizing:border-box; }
+  .msdok { position:absolute; left:25%; width:50%; top:0; bottom:0; background:#81c784; }
+  .msdm { position:absolute; top:0; bottom:0; left:50%; width:5px; margin-left:-2px; background:#222; border-radius:2px; }
+  .msdb { display:flex; gap:12px; flex:none; }
+  .msdb button { min-width:110px; touch-action:none; user-select:none; }
+  .msdb button.on { transform:scale(.94); filter:brightness(.88); }
+  .mbkw { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; } /* 第 283 輪：夜市投籃機 */
+  .mbkcourt { position:relative; flex:1; min-height:0; width:100%; max-width:320px; box-sizing:border-box; overflow:hidden; border:3px solid var(--ink); border-radius:12px; background:linear-gradient(#24164a 0,#45297a 62%,#b9733a 62%,#e3a15c 100%); }
+  .mbklight { position:absolute; left:8%; right:8%; top:5%; height:4px; border-radius:2px; background:#ff4fd8; box-shadow:0 0 8px #ff4fd8,0 0 16px #ff4fd8; }
+  .mbkhoop { position:absolute; top:10%; width:30%; height:30%; transform:translateX(-50%); }
+  .mbkboard { position:absolute; left:0; right:0; top:0; height:62%; box-sizing:border-box; background:#fafafa; border:3px solid #e53935; border-radius:4px; }
+  .mbkboard::after { content:''; position:absolute; left:32%; right:32%; bottom:8%; height:42%; border:2px solid #e53935; }
+  .mbkrim { position:absolute; left:16%; right:16%; top:60%; height:6px; border-radius:3px; background:#ff6d00; z-index:3; }
+  .mbknet { position:absolute; left:21%; right:21%; top:64%; height:30%; box-sizing:border-box; border:2px dashed #fff; border-top:0; border-radius:0 0 40% 40%; opacity:.85; transition:transform .2s; transform-origin:top; }
+  .mbknet.mbksw { transform:scaleY(1.35); }
+  .mbkball { position:absolute; left:50%; bottom:4%; font-size:30px; line-height:1; font-style:normal; z-index:2; }
+  .mbkpop { position:absolute; left:0; right:0; top:44%; text-align:center; font-size:22px; font-weight:900; color:#fff; text-shadow:0 2px 0 #0008; opacity:0; transition:opacity .15s; pointer-events:none; }
+  .mbkpop.mbkon { opacity:1; }
+  .mbkpop.mbkgood { color:#ffd54f; }
+  .paper { margin:8px auto 10px; max-width:420px; padding:8px 12px 10px; background:#fffdf3; border:2px solid var(--ink); border-radius:6px; box-shadow:3px 3px 0 #0002; text-align:center; } /* 第 289 輪：結算「環島日報」頭條 */
+  .pphead { font-size:12px; font-weight:800; color:#8a5a00; letter-spacing:1px; border-bottom:2px solid var(--ink); padding-bottom:4px; margin-bottom:6px; }
+  .pptitle { font-size:19px; font-weight:900; line-height:1.35; overflow-wrap:anywhere; }
+  .ppsub { font-size:13px; color:#5d4a3a; margin-top:4px; overflow-wrap:anywhere; }
+  .mxiaw { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; } /* 第 288 輪：釣蝦場 */
+  .mxiapond { position:relative; flex:1; min-height:150px; width:100%; max-width:320px; box-sizing:border-box; overflow:hidden; border:3px solid var(--ink); border-radius:12px; background:linear-gradient(#b0bec5 0 12%,#78909c 12% 14%,#2aa3c4 14%,#167a9c 60%,#0d5873 100%); }
+  .mxiasign { position:absolute; left:8px; top:3px; font-size:12px; font-weight:900; color:#37474f; }
+  .mxialine { position:absolute; left:50%; top:0; width:1px; height:50%; background:#ffffffb0; transition:height .12s; }
+  .mxialine.mxiadown { height:60%; }
+  .mxiafloat { position:absolute; left:50%; top:50%; width:10px; height:34px; border-radius:5px; background:linear-gradient(#ff3d00 0 34%,#fff 34% 68%,#37474f 68%); transform:translate(-50%,-75%); transition:transform .12s, opacity .2s; z-index:2; }
+  .mxiafloat.mxiadown { transform:translate(-50%,-5%); opacity:.6; }
+  .mxiafloat.mxiaoff { opacity:.25; }
+  .mxiafloat.mxianib { animation:mxianib .42s; }
+  @keyframes mxianib { 25% { transform:translate(-50%,-62%); } 50% { transform:translate(-50%,-80%); } 75% { transform:translate(-50%,-66%); } }
+  .mxiaring { position:absolute; left:50%; top:50%; width:34px; height:12px; box-sizing:border-box; border:2px solid #ffffffc0; border-radius:50%; transform:translate(-50%,-50%) scale(.3); opacity:0; }
+  .mxiaring.mxiaon { animation:mxiaring .65s ease-out; }
+  @keyframes mxiaring { from { transform:translate(-50%,-50%) scale(.4); opacity:1; } to { transform:translate(-50%,-50%) scale(2.6); opacity:0; } }
+  .mxiashrimp { position:absolute; left:50%; top:50%; font-size:30px; line-height:1; font-style:normal; opacity:0; transform:translate(-50%,-50%); pointer-events:none; z-index:3; }
+  .mxiashrimp.mxiaup { animation:mxiaup .65s ease-out; }
+  @keyframes mxiaup { from { opacity:1; transform:translate(-50%,-30%) rotate(0); } to { opacity:0; transform:translate(-50%,-260%) rotate(25deg); } }
+  .mxiapop { position:absolute; left:0; right:0; top:20%; text-align:center; font-size:22px; font-weight:900; color:#fff; text-shadow:0 2px 0 #0008; opacity:0; transition:opacity .15s; pointer-events:none; }
+  .mxiapop.mxiaon { opacity:1; }
+  .mxiapop.mxiagood { color:#ffd54f; }
+  .mpbw { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .mpbrow { flex:1; min-height:0; display:flex; gap:6px; justify-content:center; align-items:stretch; width:100%; }
+  .mpbbox { position:relative; height:100%; aspect-ratio:100/130; max-width:calc(100% - 26px); box-sizing:border-box; overflow:hidden; border:4px solid #8a5a2b; border-radius:30% 30% 8px 8px / 12% 12% 8px 8px; background:radial-gradient(circle at 50% 30%,#fffaf0,#ffe0b2 75%); box-shadow:inset 0 0 0 3px #f6c445; }
+  .mpbpin { position:absolute; width:2.6%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff7d6,#a1844f 55%,#4e3b1f); box-shadow:0 1px 1px #0005; }
+  .mpbball { position:absolute; width:5.2%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; z-index:2; background:radial-gradient(circle at 35% 30%,#fff,#c9ced6 45%,#5f6670); box-shadow:0 1px 2px #0006; }
+  .mpbslot { position:absolute; bottom:0; box-sizing:border-box; border-left:3px solid #8a5a2b; display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; font:800 12px/1 sans-serif; color:#6d4c41; background:#fff3d6; transition:background .2s; }
+  .mpbslot:first-of-type { border-left:0; }
+  .mpbslot.mpbjp { background:#ffd54f; color:#b3261e; font-size:13px; }
+  .mpbslot.hit { background:#81c784; }
+  .mpbaim { position:absolute; top:1%; transform:translateX(-50%); color:#e53935; font-size:14px; line-height:1; opacity:0; z-index:3; }
+  .mpbpow { position:relative; flex:none; width:16px; box-sizing:border-box; border:2px solid #8a5a2b; border-radius:8px; background:#fff; overflow:hidden; }
+  .mpbfill { position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(#e53935,#ffb300); }
+  .mpbgo { flex:none; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .mpbgo.on { transform:scale(.94); filter:brightness(.88); }
+  .mdbw { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .mdbriver { position:relative; flex:1; width:min(320px,100%); border-radius:12px; overflow:hidden; border:3px solid #1d5a85; background:repeating-linear-gradient(90deg,#2f80b9 0 20px,#3b8fca 20px 40px); }
+  .mdbriver::after { content:''; position:absolute; left:0; right:0; top:50%; border-top:2px dashed #ffffff80; }
+  .mdbmark { position:absolute; top:0; bottom:0; border-left:2px solid #ffffff70; pointer-events:none; }
+  .mdbmark b { position:absolute; bottom:2px; left:3px; font-size:10px; color:#fff; font-style:normal; }
+  .mdbboat { position:absolute; transform:translate(-50%,-50%); line-height:1; pointer-events:none; white-space:nowrap; filter:drop-shadow(0 2px 2px #0006); }
+  .mdbcrew { position:absolute; left:6px; bottom:9px; letter-spacing:-6px; }
+  .mdbcrew i { display:inline-block; transform:scaleX(-1); font-style:normal; }
+  .mdbhull { position:absolute; left:0; right:12px; bottom:2px; height:11px; background:linear-gradient(#d8432f,#9b2317); border-top:3px solid #f6c445; border-radius:2px 2px 14px 14px; }
+  .mdbhead { position:absolute; right:-6px; bottom:-1px; font-weight:normal; }
+  .mdbme { top:72%; left:32%; width:96px; height:46px; font-size:24px; transition:rotate .08s; }
+  .mdbme .mdbhead { font-size:28px; }
+  .mdbme.spin { animation:mdbspin .3s linear; }
+  @keyframes mdbspin { from { rotate:0deg; } to { rotate:360deg; } }
+  .mdbghost { top:30%; width:64px; height:38px; font-size:20px; opacity:.85; }
+  .mdbghost .mdbhull { background:linear-gradient(#3aa76d,#1f6e44); }
+  .mdbghost .mdbhead { font-size:22px; }
+  .mdbghost small { position:absolute; left:40%; top:-12px; transform:translateX(-50%); font-size:11px; color:#fff; font-weight:700; }
+  .mdbb { display:flex; gap:12px; }
+  .mdbb button { font-size:22px; padding:10px 24px; touch-action:none; }
+  .mgrillw { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .mgrill { display:flex; gap:8px; width:min(320px,100%); }
+  .mgslot { position:relative; flex:1; height:180px; border-radius:12px; background:repeating-linear-gradient(90deg,#3d3d3d 0 6px,#1b1b1b 6px 14px); border:3px solid #6b4a2b; box-shadow:inset 0 -22px 26px #ff5a1f77; touch-action:none; cursor:pointer; user-select:none; }
+  .msaus { position:absolute; left:50%; top:56%; width:28px; height:112px; margin:-56px 0 0 -14px; border-radius:14px; background-color:#f4a0a8; background-image:repeating-linear-gradient(160deg,transparent 0 16px,#0003 16px 19px); box-shadow:inset -5px 0 0 #0002; pointer-events:none; }
+  .msaus.msoff { display:none; }
+  .msaus.msok { box-shadow:inset -5px 0 0 #0002, 0 0 10px #ffd400; }
+  .msaus.msbest { box-shadow:inset -5px 0 0 #0002, 0 0 18px 6px #ffe14a; }
+  .msaus.msbad { animation:mshake .25s; }
+  .mgslot b { position:absolute; left:0; right:0; top:6px; text-align:center; color:#fff; font-size:15px; text-shadow:0 1px 2px #000; pointer-events:none; white-space:nowrap; }
+  .mmzw { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:100%; height:100%; padding:8px; box-sizing:border-box; }
+  .mmz { display:grid; flex:1 1 0; min-height:0; max-height:300px; max-width:100%; aspect-ratio:1; background:#2d1f3d; border:4px solid #ffd166; border-radius:10px; box-sizing:border-box; touch-action:none; user-select:none; }
+  .mmz i { display:flex; align-items:center; justify-content:center; font-style:normal; line-height:1; box-sizing:border-box; min-width:0; min-height:0; }
+  .mmz.mmzbump { animation:mshake .2s; }
+  .mmzpad { display:flex; gap:10px; align-items:center; }
+  .mmzpad button { font-size:22px; padding:6px 16px; touch-action:none; }
+  .mlight { display:flex; gap:10px; justify-content:center; background:#2b2b2b; border-radius:30px; padding:8px 14px; width:max-content; margin:0 auto 10px; }
+  .mlight i { width:34px; height:34px; border-radius:50%; background:#555; display:block; }
+  .mlight i.on.r { background:#ff3b30; box-shadow:0 0 14px #ff3b30; }
+  .mlight i.on.y { background:#ffcc00; box-shadow:0 0 14px #ffcc00; }
+  .mlight i.on.g { background:#34c759; box-shadow:0 0 14px #34c759; }
+  .mroad { position:relative; height:54px; background:repeating-linear-gradient(90deg,#9e9e9e 0 22px,#bdbdbd 22px 44px); border-radius:10px; margin:0 auto 10px; max-width:320px; border-right:6px solid #e53935; }
+  .mrunner { position:absolute; top:8px; left:0; font-size:32px; transition:left .12s; }
+  .mgo { display:block; margin:0 auto 6px; font-size:24px; padding:14px 44px; touch-action:none; }
+  .mneonbtns { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; max-width:320px; margin:0 auto 6px; }
+  .mneonb { font-size:22px; font-weight:800; color:#fff; padding:14px 0; touch-action:none; text-shadow:0 1px 2px #0006; }
+  .mstack { display:flex; flex-direction:column; align-items:center; gap:8px; width:100%; padding:0 12px; }
+  .mtrack { width:100%; max-width:300px; }
+  .mtower { position:relative; width:100%; height:150px; display:flex; flex-direction:column-reverse; }
+  .mtower .mcake { position:relative; height:16px; margin-top:2px; background:#e9b44c; border:2px solid #a8742a; border-radius:4px; box-sizing:border-box; }
+  .mslider { position:relative; width:50%; height:16px; margin-bottom:4px; background:#f6d27a; border:2px dashed #a8742a; border-radius:4px; box-sizing:border-box; }
+  .mdrop2 { touch-action:none; }
+  .mlamps { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; max-width:260px; margin:0 auto 8px; }
+  .mlamp { font-size:40px; padding:14px 0; opacity:.45; touch-action:none; transition:opacity .08s, transform .08s; }
+  .mlamp.on { opacity:1; transform:scale(1.08); box-shadow:0 0 18px #ffd27a; }
+  .mpairs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; max-width:320px; margin:0 auto 6px; }
+  .mcard { font-size:30px; line-height:1.2; padding:12px 0; touch-action:none; background:#f6e7c8; }
+  .mcard.up { background:#fff; }
+  .mcard.gone { visibility:hidden; }
+  .msnap { font-size:96px; line-height:1; width:170px; height:170px; border-radius:50%; padding:0; touch-action:none; }
+  .msnap.go { background:#bfe8a8; }
+  .mfind { display:grid; gap:4px; max-width:320px; margin:0 auto 6px; }
+  .mcell { padding:7px 0; line-height:1.25; font-size:inherit; touch-action:none; box-shadow:none; }
+  .mcell.bad { background:#e8553d; }
+  .mend b { display:block; font-size:80px; line-height:1.1; }
+  .mend div { font-weight:700; }
+  .mrank { list-style:none; padding:0; margin:10px 0; }
+  .mrank li { display:grid; grid-template-columns:34px 1fr auto 86px; gap:6px; align-items:center; text-align:left; padding:8px 6px; border-bottom:2px solid var(--line); font-size:15px; }
+  .mrank li:first-child, .mrank li.top { background:#fff0c2; border-radius:10px; font-size:17px; }
+  .mrank.party li { grid-template-columns:34px 1fr auto auto; } /* 第 284 輪：派對表沒有獎金欄，不留固定 86px */
+  .mrank.party b { word-break:keep-all; overflow-wrap:anywhere; }
+  @media (max-width:420px) { /* 第 285 輪：窄手機上正式局小遊戲結果表，8 個字的名字被獎金欄擠成 2～3 行：名字自己一整行，成績和獎金放第二行 */
+    #miniresult .mrank li { grid-template-columns:30px 1fr auto; row-gap:2px; }
+    #miniresult .mrank li > span:first-child { grid-column:1; grid-row:1 / 3; }
+    #miniresult .mrank li > b { grid-column:2 / 4; grid-row:1; word-break:keep-all; overflow-wrap:anywhere; }
+    #miniresult .mrank li > span:nth-of-type(2) { grid-column:2; grid-row:2; font-size:13px; }
+    #miniresult .mrank li > em { grid-column:3; grid-row:2; font-size:13px; }
+  }
+  .mrank em { font-style:normal; font-weight:800; color:var(--accent); text-align:right; }
+  .hidden { display:none !important; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .topbar b { font-size:16px; white-space:nowrap; } /* 第 285 輪：360 寬手機上標題被右邊按鈕擠成「環島大／亨」兩行 */
+  .topbar > span { text-align:right; }
+  @media (max-width:420px) { #roomtag { display:block; margin-left:0; } }
+  #roomtag { font-size:12px; color:var(--soft); font-weight:600; margin-left:4px; }
+  .online { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:12px; margin-top:16px; text-align:center; }
+  .online .row { display:flex; gap:8px; justify-content:center; margin-top:10px; }
+  #joincode { font:inherit; width:6.5em; text-align:center; letter-spacing:.25em; text-transform:uppercase; padding:8px;
+    border:2px solid var(--ink); border-radius:12px; background:#fff; color:var(--ink); }
+  #roomcode { text-align:center; font-size:44px; font-weight:900; letter-spacing:.2em; margin:2px 0 6px; }
+  #lobby .slot { min-height:52px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="setup">
+    <h1>🍉 西瓜君環島大亨</h1>
+    <div class="sub">環島買地、蓋攤位、用道具卡整對手、路上有神明、新聞、股票，每隔幾輪全員比一場小遊戲｜回合跑完比總資產</div>
+    <div id="invite" class="online hidden">
+      <b>🎉 朋友邀你一起玩！</b>
+      <div style="margin-top:6px">房號 <b id="invitecode" style="font-size:24px;letter-spacing:.15em"></b></div>
+      <div class="row"><button class="primary" id="invitejoin" style="font-size:18px;padding:12px 28px">加入房間</button></div>
+    </div>
+    <div id="slots"></div>
+    <div style="text-align:right;margin-top:4px"><button id="randchar" class="small" title="四個座位都隨機換一個角色（不會重複）">🎲 隨機角色</button></div>
+    <div class="charpv"><canvas id="charcv" aria-hidden="true"></canvas><div id="charinfo" aria-live="polite"></div></div>
+    <div class="slot"><span class="no">長度</span>
+      <select id="len" style="flex:1">
+        <option value="full">標準局｜24 回合</option>
+        <option value="short">短局｜10 回合（約 15 分鐘）</option>
+      </select>
+    </div>
+    <details class="opts" id="opts"></details>
+    <div style="text-align:center;margin-top:14px">
+      <button class="primary" id="start">開始遊戲</button>
+      <button id="quickbtn" title="你＋2 台電腦的短局">⚡ 快速開始</button>
+      <button id="resume" class="hidden">接著上一局</button>
+      <button id="helpbtn">📖 玩法說明</button>
+      <button id="careerbtn">🏅 生涯紀錄</button>
+      <button id="practicebtn">🎮 練習小遊戲</button>
+      <button id="dailybtn">🗓️ 每日挑戰</button>
+      <button id="quizbtn">🧠 每日一題</button>
+      <button id="partybtn">🎉 小遊戲派對</button>
+    </div>
+    <div class="sub" style="margin-top:6px">↑ 同一台裝置輪流玩，可加電腦對手</div>
+    <div class="online">
+      <b>🌐 連線遊玩</b>
+      <div class="row"><button class="primary" id="hostbtn">開房間</button></div>
+      <div class="row">
+        <input id="joincode" maxlength="4" placeholder="房號" autocomplete="off" autocapitalize="characters">
+        <button id="joinbtn">加入房間</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lobby" class="hidden">
+    <h1>🍉 連線房間</h1>
+    <div class="sub">房號</div>
+    <div id="roomcode"></div>
+    <div class="sub" id="lobbynote"></div>
+    <div id="seats"></div>
+    <div class="slot"><span class="no">名字</span><input id="myname" class="nameinput" style="flex:1" placeholder="不填就用角色的名字" maxlength="8" autocomplete="off"></div>
+    <div class="slot" id="lobbylenrow"><span class="no">長度</span>
+      <select id="lobbylen" style="flex:1">
+        <option value="full">標準局｜24 回合</option>
+        <option value="short">短局｜10 回合（約 15 分鐘）</option>
+      </select>
+    </div>
+    <div class="slot hidden" id="lobbybotrow"><span class="no">電腦</span>
+      <select id="lobbybot" style="flex:1">
+        <option value="normal">普通</option>
+        <option value="easy">簡單（比較好贏）</option>
+      </select>
+    </div>
+    <details class="opts" id="lobbyopts"></details>
+    <div style="text-align:center;margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button class="primary" id="lobbystart">開始遊戲</button>
+      <button id="copylink">複製邀請連結</button>
+      <button id="lobbyleave">離開</button>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="topbar"><b>🍉 環島大亨 <span id="roomtag"></span></b><span><button class="small" id="mute" aria-label="音效開關">🔊</button> <button class="small" id="music" aria-label="背景音樂開關">🎵</button> <button class="small" id="voice" aria-label="語音播報開關">🗣️</button> <button class="small" id="helpbtn2">📖 說明</button> <button class="small" id="quit">回主選單</button></span></div>
+    <div id="stage"><div id="hud"><span id="turn"></span><span id="round"></span><br><span id="newsbar" class="hidden"></span></div><button id="speed" class="small">1×</button></div>
+    <div id="log"></div>
+    <button id="ticker" class="hidden"></button>
+    <div id="emotes" class="hidden"></div>
+    <div id="players"></div>
+    <div id="hint"></div>
+    <div id="turntimer" class="hidden"></div>
+    <div id="tip" class="hidden"></div>
+    <button id="nudge" class="hidden"></button>
+    <div id="actions"></div>
+    <div id="hand"></div>
+    <div id="detail" class="hidden"></div>
+  </section>
+</div>
+<div id="over" class="hidden"><div class="box"></div></div>
+<div id="help" class="hidden"><div class="box"></div></div>
+<div id="mini" class="hidden"></div>
+<div id="miniresult" class="hidden"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module" src="src/main.js?v=422"></script>
+</body>
+</html>
