@@ -1,6 +1,6 @@
 // 電腦對手：從 legalActions 裡挑一個動作。規則簡單，夠當陪玩。
-import { BOARD, CONFIG, ITEMS, GODS, STOCKS, GROUP_SQUARES, pathFrom, prevSq } from './data.js?v=426';
-import { legalActions, questProgress, sameTeam, unmortgageCost, rentOf, rentFor, netWorth, isOwnable, buyoutCost, buyPrice, buildCost, salaryOf, jackpotOf, shopPrice, windMovers } from './engine.js?v=426';
+import { BOARD, CONFIG, ITEMS, GODS, STOCKS, GROUP_SQUARES, pathFrom, prevSq } from './data.js?v=427';
+import { legalActions, questProgress, sameTeam, unmortgageCost, rentOf, rentFor, netWorth, isOwnable, buyoutCost, buyPrice, buildCost, salaryOf, jackpotOf, shopPrice, windMovers } from './engine.js?v=427';
 
 const N = BOARD.length;
 const WAYS = [0, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]; // 兩顆骰子擲出各點數的組合數

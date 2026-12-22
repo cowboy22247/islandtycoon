@@ -1,21 +1,21 @@
 // 操作介面：3D 棋盤（view3d.js）＋下方的玩家、按鈕、格子說明。同機輪流＋電腦對手。
-import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=426';
-import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=426';
-import { chooseAction } from './bot.js?v=426';
-import { createView } from './view3d.js?v=426';
-import { playMini, showMiniResult } from './minigames.js?v=426';
-import { helpHTML } from './help.js?v=426';
-import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=426';
-import { charPreview } from './preview.js?v=426';
-import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=426';
+import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=427';
+import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=427';
+import { chooseAction } from './bot.js?v=427';
+import { createView } from './view3d.js?v=427';
+import { playMini, showMiniResult } from './minigames.js?v=427';
+import { helpHTML } from './help.js?v=427';
+import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=427';
+import { charPreview } from './preview.js?v=427';
+import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=427';
 let critFor = null, critThisGame = 0; /* 第 267 輪：這一局點到草地石虎幾次（G 換了就重算），結算精彩時刻用 */
 window.addEventListener('critterfound', (e) => { /* 點到草地上的石虎：生涯紀錄「發現石虎」+1；剛好升級就把恭喜字樣交回 view3d 冒在石虎頭上 */
   if (critFor !== G) { critFor = G; critThisGame = 0; } critThisGame++;
   const n = critterAdd(), up = CRITTER_RANKS.find(([k]) => k === n);
   if (up && e.detail) e.detail.up = `🎉 升級「${up[1]}」！（發現 ${n} 次）`;
 });
-import { createRoom } from './room.js?v=426';
-import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=426';
+import { createRoom } from './room.js?v=427';
+import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=427';
 
 const $ = (id) => document.getElementById(id);
 const XMAS = new Date().getMonth() === 11 || /[?&]season=xmas/.test(location.search); /* 12 月（或網址加 ?season=xmas）：聖誕樹、聖誕老公公新聞 */
@@ -191,21 +191,19 @@ const newbieOpts = () => Object.fromEntries(OPTS.map(([k, , def]) => [k, def && 
 const isNewbie = (o) => { const n = newbieOpts(); return OPTS.every(([k]) => !!o[k] === n[k]); };
 const optsTag = (o) => (isNewbie(o) ? ['🌱 新手局（規則比較少）'] : optsOff(o));
 function newbieToggle(id) {
-  const lenId = id === 'lobbyopts' ? 'lobbylen' : 'len', cur = optsRead(id);
-  let next = newbieOpts(), len = 'short';
+  /* 玩法設定是開局畫面和連線房間共用的，長度卻分開記 → 兩個一起改，不然在房間開了新手局，回開局畫面會變成 24 回合 */
+  const cur = optsRead(id);
+  let next = newbieOpts(), lens = { len: 'short', lobbylen: 'short' };
   if (isNewbie(cur)) {
     let p = null;
     try { p = JSON.parse(localStorage.getItem(NEWBIE_PREV)); } catch {}
     const o = p && p.o && !isNewbie(p.o) ? p.o : {};
     next = Object.fromEntries(OPTS.map(([k, , def]) => [k, typeof o[k] === 'boolean' ? o[k] : def]));
-    len = p && p.id === lenId ? p.len : ''; /* 在別的畫面開的新手局，這邊的長度沒動過，不用改 */
-  } else try { localStorage.setItem(NEWBIE_PREV, JSON.stringify({ o: cur, id: lenId, len: $(lenId).value })); } catch {}
+    lens = (p && p.lens) || { len: 'full', lobbylen: 'short' };
+  } else try { localStorage.setItem(NEWBIE_PREV, JSON.stringify({ o: cur, lens: { len: $('len').value, lobbylen: $('lobbylen').value } })); } catch {}
   $(id).querySelectorAll('[data-opt]').forEach((c) => { c.checked = !!next[c.dataset.opt]; });
-  if (len === 'short' || len === 'full') {
-    $(lenId).value = len;
-    const short = lenPick(lenId);
-    if (id === 'lobbyopts' && room && mode === 'host') room.setShort(short);
-  }
+  for (const k of ['len', 'lobbylen']) { $(k).value = lens[k] === 'short' ? 'short' : 'full'; lenPick(k); }
+  if (id === 'lobbyopts' && room && mode === 'host') room.setShort($('lobbylen').value === 'short');
   $(id).onchange(); /* 存起來、更新摘要、告訴房間裡的朋友 */
 }
 function miniOffNote(o) { const n = miniOffRead().length; return o.minis && n ? `小遊戲只開 ${Object.keys(MINIS).length - n} 款` : ''; }

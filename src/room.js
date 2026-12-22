@@ -4,7 +4,7 @@
 // 客人 → 主機：{t:'hello', clientId, ver}  {t:'char', char}  {t:'name', name}  {t:'act', action}  {t:'emote', i}
 // 主機 → 客人：{t:'lobby', seats, you}  {t:'start', state, you}  {t:'ev', events, state}
 //              {t:'sync', state, log, you}  {t:'full', reason}  {t:'reject'}
-import { CHARACTERS, cleanName } from './data.js?v=426';
+import { CHARACTERS, cleanName } from './data.js?v=427';
 
 const NEXT_KIND = { open: 'bot', bot: 'closed', closed: 'open' };
 
