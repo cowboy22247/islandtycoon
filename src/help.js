@@ -1,7 +1,7 @@
 // 玩法說明：內容直接從資料表產生（卡片、神明、新聞、小遊戲、稱號），改了數值這裡會跟著變。
-import { CONFIG, ITEMS, GODS, NEWS, MINIS, STOCKS, POOR, CHARACTERS, QUESTS } from './data.js?v=425';
-import { PERSONA } from './bot.js?v=425';
-import { AWARDS } from './engine.js?v=425';
+import { CONFIG, ITEMS, GODS, NEWS, MINIS, STOCKS, POOR, CHARACTERS, QUESTS } from './data.js?v=426';
+import { PERSONA } from './bot.js?v=426';
+import { AWARDS } from './engine.js?v=426';
 
 const AWARD_RULE = {
   used: '用最多張道具卡', laps: '繞最多圈', revive: '破產後在小遊戲拿第一復活',
@@ -26,6 +26,7 @@ export function helpHTML(off = {}) {
   return `<h2>📖 玩法說明</h2>
   ${sec('🎲 怎麼玩、怎麼贏', `
     <p>輪流擲骰子環島。走到沒人的地可以買下來，別人停在你的地要付你過路費。</p>
+    <p>🌱 第一次玩可以先開「新手局」（開局畫面的按鈕）：10 回合短局，先不玩股票、神明、新聞、個人任務、目的地與貧窮神。熟了再按一次就改回來。</p>
     <p>自己的地可以蓋房子：${L[1]} → ${L[2]} → ${L[3]}，越高過路費越貴；同一區的地全部買齊，整區過路費加倍（玩法設定可以開「🧩 簡單集滿」：3 塊一組的拿 2 塊就算）。</p>
     <p>標準局 ${CONFIG.maxRounds} 回合、短局 ${CONFIG.short.rounds} 回合，跑完比<b>總資產</b>（現金＋土地＋建築＋股票）。錢付不出來可以賣房子、抵押土地，還是不夠就破產。</p>
     <p>${off.slowBuild === false ? '<b>這局開了「慢慢蓋」：每塊地一回合只能升一級。</b>' : '開局的「玩法設定」可以加開「慢慢蓋」（每塊地一回合只能升一級），對新手比較溫和。'}</p>

@@ -1,6 +1,6 @@
 // 規則引擎：純狀態機。state 可直接 JSON 序列化（之後連線同步用）。
 // 用法：createGame() → legalActions(state) → applyAction(state, action) 回傳事件陣列（給動畫用）。
-import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUP_SQUARES, STATIONS, ITEMS, ITEM_IDS, GODS, GOD_IDS, NEWS, NEWS_IDS, FORK, STOCKS, RING, MINIS, nextSq, prevSq } from './data.js?v=425';
+import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUP_SQUARES, STATIONS, ITEMS, ITEM_IDS, GODS, GOD_IDS, NEWS, NEWS_IDS, FORK, STOCKS, RING, MINIS, nextSq, prevSq } from './data.js?v=426';
 
 const N = BOARD.length;
 
@@ -23,12 +23,13 @@ function shuffled(state, n) {
 
 // ───────── 道具卡 ─────────
 const ITEM_TOTAL = ITEM_IDS.reduce((a, id) => a + ITEMS[id].weight, 0);
+/* 玩法關掉就用不出去的卡不發：沒神明→送神符、沒股票→財經名嘴（第 383 輪）、沒目的地→導航卡（12/22 做新手局時發現） */
+const deadItem = (state, id) => (id === 'sendgod' && !state.godsOn) || (id === 'pundit' && !state.stocksOn) || (id === 'gps' && !state.goalOn);
 function drawItem(state) {
-  // 沒有神明的局不發送神符：總比重也要扣掉它，不然多出來的機率會全部落到第一張卡上
-  let r = rand(state) * (ITEM_TOTAL - (state.godsOn ? 0 : ITEMS.sendgod.weight) - (state.stocksOn ? 0 : ITEMS.pundit.weight));
+  // 不發的卡，總比重也要扣掉，不然多出來的機率會全部落到第一張卡上
+  let r = rand(state) * (ITEM_TOTAL - ['sendgod', 'pundit', 'gps'].reduce((a, id) => a + (deadItem(state, id) ? ITEMS[id].weight : 0), 0));
   for (const id of ITEM_IDS) {
-    if (id === 'sendgod' && !state.godsOn) continue; // 沒有神明的局不發送神符
-    if (id === 'pundit' && !state.stocksOn) continue; /* 第 383 輪：沒開股票的局不發財經名嘴 */
+    if (deadItem(state, id)) continue;
     r -= ITEMS[id].weight;
     if (r < 0) return id;
   }

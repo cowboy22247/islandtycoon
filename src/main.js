@@ -1,21 +1,21 @@
 // 操作介面：3D 棋盤（view3d.js）＋下方的玩家、按鈕、格子說明。同機輪流＋電腦對手。
-import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=425';
-import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=425';
-import { chooseAction } from './bot.js?v=425';
-import { createView } from './view3d.js?v=425';
-import { playMini, showMiniResult } from './minigames.js?v=425';
-import { helpHTML } from './help.js?v=425';
-import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=425';
-import { charPreview } from './preview.js?v=425';
-import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=425';
+import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=426';
+import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=426';
+import { chooseAction } from './bot.js?v=426';
+import { createView } from './view3d.js?v=426';
+import { playMini, showMiniResult } from './minigames.js?v=426';
+import { helpHTML } from './help.js?v=426';
+import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=426';
+import { charPreview } from './preview.js?v=426';
+import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=426';
 let critFor = null, critThisGame = 0; /* 第 267 輪：這一局點到草地石虎幾次（G 換了就重算），結算精彩時刻用 */
 window.addEventListener('critterfound', (e) => { /* 點到草地上的石虎：生涯紀錄「發現石虎」+1；剛好升級就把恭喜字樣交回 view3d 冒在石虎頭上 */
   if (critFor !== G) { critFor = G; critThisGame = 0; } critThisGame++;
   const n = critterAdd(), up = CRITTER_RANKS.find(([k]) => k === n);
   if (up && e.detail) e.detail.up = `🎉 升級「${up[1]}」！（發現 ${n} 次）`;
 });
-import { createRoom } from './room.js?v=425';
-import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=425';
+import { createRoom } from './room.js?v=426';
+import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=426';
 
 const $ = (id) => document.getElementById(id);
 const XMAS = new Date().getMonth() === 11 || /[?&]season=xmas/.test(location.search); /* 12 月（或網址加 ?season=xmas）：聖誕樹、聖誕老公公新聞 */
@@ -183,12 +183,40 @@ const optName = (t) => t.slice(t.indexOf(' ') + 1).replace(/（.*$/, '');
 const optsOff = (o) => OPTS.filter(([k, , def]) => !!o[k] !== def).map(([, t, def]) => { const n = optName(t); return (def ? '不玩' : '加開') + (/^[0-9A-Za-z]/.test(n) ? ' ' : '') + n; }); /* 第 294 輪：「加開 2 對 2 組隊」數字前空一格 */
 /* 第 289 輪：練習清單裡取消勾選「正式局會出現」的小遊戲，玩法設定摘要也寫出來（原本照樣寫「照預設」，看不出為什麼每場都是同一款） */
 const optSums = {};
+/* 12/22 新手局：第一次玩的人一次遇到太多規則會看不懂 → 一鍵關掉目的地與貧窮神、股票、神明、新聞、任務，改 10 回合短局。
+   留小遊戲和角色特長（特長是自動生效的，不用學）。再按一次改回按之前的設定 */
+const NEWBIE_OFF = ['goal', 'stocks', 'gods', 'news', 'quests'];
+const NEWBIE_PREV = 'islandtycoon.optsprev';
+const newbieOpts = () => Object.fromEntries(OPTS.map(([k, , def]) => [k, def && !NEWBIE_OFF.includes(k)]));
+const isNewbie = (o) => { const n = newbieOpts(); return OPTS.every(([k]) => !!o[k] === n[k]); };
+const optsTag = (o) => (isNewbie(o) ? ['🌱 新手局（規則比較少）'] : optsOff(o));
+function newbieToggle(id) {
+  const lenId = id === 'lobbyopts' ? 'lobbylen' : 'len', cur = optsRead(id);
+  let next = newbieOpts(), len = 'short';
+  if (isNewbie(cur)) {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(NEWBIE_PREV)); } catch {}
+    const o = p && p.o && !isNewbie(p.o) ? p.o : {};
+    next = Object.fromEntries(OPTS.map(([k, , def]) => [k, typeof o[k] === 'boolean' ? o[k] : def]));
+    len = p && p.id === lenId ? p.len : ''; /* 在別的畫面開的新手局，這邊的長度沒動過，不用改 */
+  } else try { localStorage.setItem(NEWBIE_PREV, JSON.stringify({ o: cur, id: lenId, len: $(lenId).value })); } catch {}
+  $(id).querySelectorAll('[data-opt]').forEach((c) => { c.checked = !!next[c.dataset.opt]; });
+  if (len === 'short' || len === 'full') {
+    $(lenId).value = len;
+    const short = lenPick(lenId);
+    if (id === 'lobbyopts' && room && mode === 'host') room.setShort(short);
+  }
+  $(id).onchange(); /* 存起來、更新摘要、告訴房間裡的朋友 */
+}
 function miniOffNote(o) { const n = miniOffRead().length; return o.minis && n ? `小遊戲只開 ${Object.keys(MINIS).length - n} 款` : ''; }
 function optsBuild(id) {
   let o = {};
   try { o = JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch {}
   const el = $(id);
-  const sum = () => { const o = optsRead(id), off = optsOff(o), mo = miniOffNote(o); if (mo) off.push(mo); el.querySelector('.optsum').textContent = off.length ? off.join('、') : '照預設'; };
+  const sum = () => { const o = optsRead(id), off = optsTag(o), mo = miniOffNote(o); if (mo) off.push(mo); el.querySelector('.optsum').textContent = off.length ? off.join('、') : '照預設';
+    const on = isNewbie(o), nb = $(id === 'lobbyopts' ? 'lobbynewbie' : 'newbiebtn');
+    nb.textContent = on ? '✅ 新手局已開（再按改回原本玩法）' : '🌱 第一次玩？開新手局';
+    nb.setAttribute('aria-pressed', String(on)); };
   optSums[id] = sum;
   el.innerHTML = `<summary>⚙️ 玩法設定｜<span class="optsum"></span></summary>${OPTS.map(([k, t, def]) =>
     `<label><input type="checkbox" data-opt="${k}"${(typeof o[k] === 'boolean' ? o[k] : def) ? ' checked' : ''}> ${t}</label>`).join('')}
@@ -198,12 +226,13 @@ function optsBuild(id) {
     const cur = optsRead(id);
     try { localStorage.setItem(OPT_KEY, JSON.stringify(cur)); } catch {}
     sum();
-    if (id === 'lobbyopts' && room && mode === 'host') room.setOff(optsOff(cur));
+    if (id === 'lobbyopts' && room && mode === 'host') room.setOff(optsTag(cur));
   };
   sum();
 }
 
-const startLine = () => `遊戲開始！${G.maxRounds < CONFIG.maxRounds ? `短局 ${G.maxRounds} 回合，` : ''}${G.slowBuild ? '慢慢蓋規則（每塊地一回合升一級），' : ''}${G.rich ? `富翁開局（每人多帶 $${CONFIG.richCash}），` : ''}${lastSetup && lastSetup.shuffle && mode === 'local' && !G.teams ? `🎲 抽籤決定順序：${G.players.map((_, i) => pname(i)).join(' → ')}，` : ''}${pname(0)} 先走`;
+const newbieGame = () => !G.goalOn && !G.stocksOn && !G.godsOn && !G.newsOn && !G.questsOn;
+const startLine = () => `遊戲開始！${newbieGame() ? '🌱 新手局，' : ''}${G.maxRounds < CONFIG.maxRounds ? `短局 ${G.maxRounds} 回合，` : ''}${G.slowBuild ? '慢慢蓋規則（每塊地一回合升一級），' : ''}${G.rich ? `富翁開局（每人多帶 $${CONFIG.richCash}），` : ''}${lastSetup && lastSetup.shuffle && mode === 'local' && !G.teams ? `🎲 抽籤決定順序：${G.players.map((_, i) => pname(i)).join(' → ')}，` : ''}${pname(0)} 先走`;
 
 let lastSetup = null; // 上一局的設定（玩家、長度、玩法開關），給「再來一局」用；連線時只有房主有
 // 開局隨機順序：只在同機模式（連線時座位和玩家編號綁在一起，不能洗）；後手補償照洗完的新順序給
@@ -1358,6 +1387,7 @@ function renderLobby() {
   $('copylink').classList.toggle('hidden', mode !== 'host');
   $('lobbylenrow').classList.toggle('hidden', mode !== 'host');
   $('lobbyopts').classList.toggle('hidden', mode !== 'host');
+  $('lobbynewbierow').classList.toggle('hidden', mode !== 'host');
   $('lobbybotrow').classList.toggle('hidden', mode !== 'host' || !seats || !seats.some((x) => x.kind === 'bot'));
   $('lobbystart').disabled = !(mode === 'host' && room.canStart());
 }
@@ -1398,7 +1428,7 @@ function hostRoom(tries = 0) {
   optsBuild('lobbyopts');
   room.setHostName(myName());
   room.setShort($('lobbylen').value === 'short');
-  room.setOff(optsOff(optsRead('lobbyopts')));
+  room.setOff(optsTag(optsRead('lobbyopts')));
   showLobby('開房間中…');
   hostNet(false, tries);
 }
@@ -1894,6 +1924,8 @@ $('resume').onclick = () => {
     showGame();
   } catch { $('resume').classList.add('hidden'); }
 };
+$('newbiebtn').onclick = () => newbieToggle('opts');
+$('lobbynewbie').onclick = () => newbieToggle('lobbyopts');
 $('hostbtn').onclick = () => hostRoom();
 $('hostbackbtn').onclick = resumeHost;
 $('hostbackdrop').onclick = () => { if (confirm('確定不接回這局了嗎？')) { hostDrop(); hostBackShow(); } };
