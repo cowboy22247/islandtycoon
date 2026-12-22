@@ -1,8 +1,8 @@
 // 回合間小遊戲的畫面：每個人在自己的裝置上玩一場，玩完把分數交回去（規則和結算在 engine.js）。
 // 用法：const ui = playMini(root, 'shake', seed, '輪到 西瓜君'); const score = await ui.done;  // 被 cancel() 的話是 null
-import { MINIS, QUIZ, DICE_SKINS, TRASH, TRASH_BINS, BEACH, PARCEL, PARCEL_ZONES } from './data.js?v=422';
-import { sfx } from './sfx.js?v=422';
-import { quizLearn, quizUnlocked } from './career.js?v=422';
+import { MINIS, QUIZ, DICE_SKINS, TRASH, TRASH_BINS, BEACH, PARCEL, PARCEL_ZONES } from './data.js?v=425';
+import { sfx } from './sfx.js?v=425';
+import { quizLearn, quizUnlocked } from './career.js?v=425';
 
 // 同一個種子每個人拿到同一串亂數，氣球位置、掉下來的東西才會一樣
 function rng(seed) {

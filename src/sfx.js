@@ -1,7 +1,7 @@
 // 音效：全部用瀏覽器內建的 Web Audio 現場合成，沒有任何音檔。
 // 用法：sfxEvent(e) 丟引擎事件進來就會挑對應的聲音；sfx('win') 直接放；setMuted(true) 靜音（會記在這台裝置）。
 // 瀏覽器規定要使用者先點過畫面才能出聲，所以第一次出聲前都是安靜的，不會報錯。
-import { GODS } from './data.js?v=422';
+import { GODS } from './data.js?v=425';
 
 const KEY = 'islandtycoon.mute';
 let ctx = null, muted = false, last = {};

@@ -1,7 +1,7 @@
 // 玩法說明：內容直接從資料表產生（卡片、神明、新聞、小遊戲、稱號），改了數值這裡會跟著變。
-import { CONFIG, ITEMS, GODS, NEWS, MINIS, STOCKS, POOR, CHARACTERS, QUESTS } from './data.js?v=422';
-import { PERSONA } from './bot.js?v=422';
-import { AWARDS } from './engine.js?v=422';
+import { CONFIG, ITEMS, GODS, NEWS, MINIS, STOCKS, POOR, CHARACTERS, QUESTS } from './data.js?v=425';
+import { PERSONA } from './bot.js?v=425';
+import { AWARDS } from './engine.js?v=425';
 
 const AWARD_RULE = {
   used: '用最多張道具卡', laps: '繞最多圈', revive: '破產後在小遊戲拿第一復活',

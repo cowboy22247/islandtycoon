@@ -471,6 +471,12 @@
   <section id="setup">
     <h1>🍉 西瓜君環島大亨</h1>
     <div class="sub">環島買地、蓋攤位、用道具卡整對手、路上有神明、新聞、股票，每隔幾輪全員比一場小遊戲｜回合跑完比總資產</div>
+    <div id="hostback" class="online hidden">
+      <b>🔌 你開的連線房間還沒打完</b>
+      <div style="margin-top:6px">房號 <b id="hostbackcode" style="font-size:24px;letter-spacing:.15em"></b></div>
+      <div class="sub" id="hostbackinfo"></div>
+      <div class="row"><button class="primary" id="hostbackbtn" style="font-size:18px;padding:12px 28px">回到房間</button> <button id="hostbackdrop">不玩了</button></div>
+    </div>
     <div id="invite" class="online hidden">
       <b>🎉 朋友邀你一起玩！</b>
       <div style="margin-top:6px">房號 <b id="invitecode" style="font-size:24px;letter-spacing:.15em"></b></div>
@@ -557,6 +563,6 @@
 <div id="miniresult" class="hidden"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script type="module" src="src/main.js?v=422"></script>
+<script type="module" src="src/main.js?v=425"></script>
 </body>
 </html>

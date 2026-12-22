@@ -1,8 +1,8 @@
 // 開局畫面的角色展示：選角色時，旁邊的小框框有那個角色的 3D 模型在原地轉圈跳跳，並寫出特長。
 // 用自己的一小塊 WebGL 畫布；開局畫面藏起來（開始遊戲）就停，不跟棋盤搶效能。手機不支援 WebGL 就只顯示文字。
 import * as THREE from 'three';
-import { makeChar } from './chars.js?v=422';
-import { CHARACTERS } from './data.js?v=422';
+import { makeChar } from './chars.js?v=425';
+import { CHARACTERS } from './data.js?v=425';
 
 export function charPreview(canvas, label) {
   let renderer = null, scene = null, cam = null, cur = null, id = null, raf = 0, t0 = 0, failed = false;

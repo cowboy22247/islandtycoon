@@ -18,10 +18,12 @@ export function openHost(code, h) {
   if (!hasPeer()) { setTimeout(() => h.onError('no-lib'), 0); return { send() {}, close() {} }; }
   const peer = new window.Peer(PREFIX + code, { debug: 1 });
   const conns = new Map();
-  let n = 0;
+  let n = 0, closing = false;
   peer.on('open', () => h.onOpen());
   peer.on('error', (e) => h.onError(e.type));
-  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); }); // 跟配對伺服器斷了就重連，已連上的客人不受影響
+  peer.on('disconnected', () => { if (!closing && !peer.destroyed) peer.reconnect(); }); // 跟配對伺服器斷了就重連，已連上的客人不受影響
+  /* 12/22：自己關掉時不能重連：PeerJS 的 destroy() 會先發 disconnected 才標成 destroyed，舊版在這時 reconnect，
+     留下一條佔著房號的殭屍連線（同一個網頁裡想用同一個房號接回房間，一直「房號被佔用」，要重新整理才放掉） */
   peer.on('connection', (c) => {
     const id = ++n;
     const gone = () => { if (conns.delete(id)) { seen.delete(id); h.onClose(id); } };
@@ -46,7 +48,7 @@ export function openHost(code, h) {
   }, PING_EVERY);
   return {
     send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(msg); },
-    close() { clearInterval(beat); peer.destroy(); },
+    close() { closing = true; clearInterval(beat); peer.destroy(); },
   };
 }
 

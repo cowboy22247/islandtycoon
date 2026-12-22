@@ -1,21 +1,21 @@
 // 操作介面：3D 棋盤（view3d.js）＋下方的玩家、按鈕、格子說明。同機輪流＋電腦對手。
-import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=422';
-import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=422';
-import { chooseAction } from './bot.js?v=422';
-import { createView } from './view3d.js?v=422';
-import { playMini, showMiniResult } from './minigames.js?v=422';
-import { helpHTML } from './help.js?v=422';
-import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=422';
-import { charPreview } from './preview.js?v=422';
-import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=422';
+import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=425';
+import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=425';
+import { chooseAction } from './bot.js?v=425';
+import { createView } from './view3d.js?v=425';
+import { playMini, showMiniResult } from './minigames.js?v=425';
+import { helpHTML } from './help.js?v=425';
+import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=425';
+import { charPreview } from './preview.js?v=425';
+import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=425';
 let critFor = null, critThisGame = 0; /* 第 267 輪：這一局點到草地石虎幾次（G 換了就重算），結算精彩時刻用 */
 window.addEventListener('critterfound', (e) => { /* 點到草地上的石虎：生涯紀錄「發現石虎」+1；剛好升級就把恭喜字樣交回 view3d 冒在石虎頭上 */
   if (critFor !== G) { critFor = G; critThisGame = 0; } critThisGame++;
   const n = critterAdd(), up = CRITTER_RANKS.find(([k]) => k === n);
   if (up && e.detail) e.detail.up = `🎉 升級「${up[1]}」！（發現 ${n} 次）`;
 });
-import { createRoom } from './room.js?v=422';
-import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=422';
+import { createRoom } from './room.js?v=425';
+import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=425';
 
 const $ = (id) => document.getElementById(id);
 const XMAS = new Date().getMonth() === 11 || /[?&]season=xmas/.test(location.search); /* 12 月（或網址加 ?season=xmas）：聖誕樹、聖誕老公公新聞 */
@@ -101,6 +101,7 @@ function buildSetup() {
   let saved = null;
   try { saved = localStorage.getItem(SAVE_KEY); } catch {}
   $('resume').classList.toggle('hidden', !saved);
+  hostBackShow(); /* 12/22：房主上一局連線還沒打完，最上面給「回到房間」 */
   // 上次開局的座位設定（真人／電腦、角色、名字）：記在這台裝置，下次打開直接帶回來
   let seatsSaved = null;
   try { seatsSaved = JSON.parse(localStorage.getItem(SEATS_KEY)); } catch {}
@@ -148,15 +149,17 @@ let preview = null;
 
 // 局長選單：讀選到的值，順便記住下次預設（記不住也沒關係）
 const LEN_KEY = 'islandtycoon.len';
+/* 12/22：連線房間的長度另外記，第一次開房預設短局（跟朋友用手機玩，24 回合太長，容易玩到一半有人要走） */
+const LOBBY_LEN_KEY = 'islandtycoon.lobbylen';
 function lenPick(id) {
   const v = $(id).value;
-  try { localStorage.setItem(LEN_KEY, v); } catch {}
+  try { localStorage.setItem(id === 'lobbylen' ? LOBBY_LEN_KEY : LEN_KEY, v); } catch {}
   return v === 'short';
 }
 function lenRestore() {
-  let v = 'full';
-  try { v = localStorage.getItem(LEN_KEY) || 'full'; } catch {}
-  for (const id of ['len', 'lobbylen']) $(id).value = v === 'short' ? 'short' : 'full';
+  const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+  $('len').value = get(LEN_KEY, 'full') === 'short' ? 'short' : 'full';
+  $('lobbylen').value = get(LOBBY_LEN_KEY, 'short') === 'short' ? 'short' : 'full';
 }
 // 玩法開關：開局前可以把幾種玩法關掉（勾選＝要玩）。選擇記在這台裝置上
 // 每項：[createGame 的參數名, 顯示文字, 預設有沒有勾]。預設勾的是「可以關掉的玩法」，預設沒勾的是「可以加開的規則」
@@ -220,6 +223,7 @@ function rematch() {
   if (mode === 'host') { // 連線：同一批人直接開下一局，客人收到 start 就會換成新的一局
     queue = []; pendingGuests = [];
     room.announceStart(snapshot());
+    hostSave();
   }
   showGame();
 }
@@ -314,6 +318,7 @@ function showGame() {
   $('setup').classList.add('hidden');
   $('lobby').classList.add('hidden');
   $('game').classList.remove('hidden');
+  keepAwake();
   $('roomtag').textContent = mode === 'local' ? '' : `房號 ${roomCode}`;
   $('emotes').classList.toggle('hidden', mode === 'local');
   autoDebt = false;
@@ -340,7 +345,7 @@ function quit() {
   clearTimeout(botTimer);
   clearTimeout(turnTimer); clearInterval(turnTick); turnKey = ''; timerBar(''); /* 第 290 輪：回合倒數一起收掉，不然馬上再開一局會沿用舊的剩餘秒數 */
   miniReset();
-  leaveNet(); mode = 'local';
+  leaveNet(); mode = 'local'; keepAwake();
   dailyOn = ''; dailyLabel();
   series = { wins: {}, games: 0, last: '' };
   G = null; busy = false;
@@ -661,6 +666,7 @@ async function doAction(a, auto = false) { /* auto＝回合倒數到了幫真人
       else localStorage.setItem(SAVE_KEY, JSON.stringify({ G, log, setup: lastSetup })); // 開局設定一起存：讀檔後回合倒數、再來一局都能沿用
     } catch {}
   }
+  if (mode === 'host') hostSave(); /* 12/22：房主每一步也存，重新整理後接得回來 */
   renderActions(); renderLog();
   try { await playAll(ev); } catch (err) { console.error(err); } /* 第 344 輪：動畫中途出錯不要讓整局卡在忙碌（引擎狀態已經算好，下面照樣對齊棋子、解除忙碌） */
   if (G !== game) { if (G && !busy) { view.sync(G); render(); } return; } // 動畫播到一半回主選單或開新局：把棋子對齊新的一局
@@ -731,7 +737,7 @@ function renderPlayers() {
     const n = G.owner.filter((o) => o === i).length;
     return `<div class="pl ${i === G.cur && G.phase !== 'over' ? 'cur' : ''} ${p.bankrupt ? 'out' : ''}"
       style="border-left:8px solid ${charOf(p).color}">
-      <b>${medal(i)}${G.teams ? (G.teams[i] ? '🔵' : '🔴') : ''}${pname(i)}</b>${mode !== 'local' && i === myPi ? '（你）' : ''}${p.bot ? ' 🤖' : ''}${mode === 'host' && room.isOffline(i) ? ' 📴' : ''}${p.jail ? ' 🌀' : ''}${p.charms ? ` 🧿×${p.charms}` : ''}${p.slow ? ' 🐢' : ''}${p.stay ? ' ⏸️' : ''}${p.shield ? ' 🛡️' : ''}${p.freeRent ? ' 🎫' : ''}${p.boost ? ' ✨' : ''}${p.pine ? ' 🍍' : ''}${p.lucky ? ' 🍀' : ''}${p.reverse ? ' 🔙' : ''}${p.bike ? ' 🚲' : ''}<br>
+      <b>${medal(i)}${G.teams ? (G.teams[i] ? '🔵' : '🔴') : ''}${pname(i)}</b>${mode !== 'local' && i === myPi ? '（你）' : ''}${p.bot ? ' 🤖' : ''}${mode === 'host' && room.isOffline(i) ? ' 📴' : ''}${mode === 'host' && room.isWaiting(i) ? ' ⏳' : ''}${p.jail ? ' 🌀' : ''}${p.charms ? ` 🧿×${p.charms}` : ''}${p.slow ? ' 🐢' : ''}${p.stay ? ' ⏸️' : ''}${p.shield ? ' 🛡️' : ''}${p.freeRent ? ' 🎫' : ''}${p.boost ? ' ✨' : ''}${p.pine ? ' 🍍' : ''}${p.lucky ? ' 🍀' : ''}${p.reverse ? ' 🔙' : ''}${p.bike ? ' 🚲' : ''}<br>
       ${p.god ? `<span title="${GODS[p.god.id].desc}" style="color:${GODS[p.god.id].good ? '#2e9d4c' : '#e0412b'};font-weight:700">${GODS[p.god.id].icon}${GODS[p.god.id].name} 剩 ${p.god.left} 回合</span><br>` : ''}
       ${G.poor === i ? `<span title="每回合搗蛋一次；從別人身邊走過可以甩掉" style="color:#7a4ab0;font-weight:700">${POOR.icon}${POOR.name}跟著</span><br>` : ''}
       ${questLine(i)}${G.goalOn && G.phase !== 'over' && !p.bankrupt && G.goal != null ? `<span class="gdist">🎯 ${goalDist(p.pos, G.goal)} 格</span>` : ''}<span class="cash">${p.bankrupt ? '破產' : `$${p.cash}`}</span><br>
@@ -1259,6 +1265,61 @@ const netErr = (type) => ({
   'unavailable-id': '房號被佔用',
 }[type] || `連線發生問題（${type}）`);
 
+/* 12/22：連線時手機螢幕保持亮著：等別人走的時候手機自動鎖螢幕，連線就會斷。瀏覽器不支援（或不給）就算了 */
+let wake = null, waking = false;
+async function keepAwake() {
+  const want = mode !== 'local' && document.visibilityState === 'visible';
+  if (want && !wake && !waking && navigator.wakeLock) {
+    waking = true;
+    try {
+      const w = await navigator.wakeLock.request('screen');
+      if (mode === 'local') await w.release(); /* 拿到的時候已經離開房間了 */
+      else { wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; }); }
+    } catch {}
+    waking = false;
+  } else if (!want && wake) {
+    const w = wake; wake = null;
+    try { await w.release(); } catch {}
+  }
+}
+document.addEventListener('visibilitychange', keepAwake); /* 切出去再回來，瀏覽器會自己放掉，要重拿 */
+
+/* 12/22：房主重新整理、手機把瀏覽器關掉，或不小心按了回主選單，原本整個房間就沒了。
+   現在連線局每一步都存在房主這台裝置；回到開局畫面會出現「回到房間」，用同一個房號接回去，朋友那邊會自動重新連上 */
+const HOST_KEY = 'islandtycoon.host';
+const HOST_TTL = 30 * 60000; /* 超過 30 分鐘沒動就不給接了 */
+const HOST_GRACE = 60000; /* 房主接回來後等朋友重新連上的時間，過了還沒回來才由電腦代打 */
+function hostSave() {
+  if (mode !== 'host' || !room || !room.started || !G) return;
+  try {
+    if (G.phase === 'over') localStorage.removeItem(HOST_KEY);
+    else localStorage.setItem(HOST_KEY, JSON.stringify({ code: roomCode, ver: VER, at: Date.now(), G, log, setup: lastSetup, room: room.dump() }));
+  } catch {}
+}
+function hostLoad() {
+  try {
+    const s = JSON.parse(localStorage.getItem(HOST_KEY));
+    if (s && s.ver === VER && Date.now() - s.at < HOST_TTL && s.G && Array.isArray(s.G.players) && s.G.phase !== 'over' && cleanCode(s.code).length === 4 && s.room) return s;
+  } catch {}
+  return null;
+}
+function hostDrop() { try { localStorage.removeItem(HOST_KEY); } catch {} }
+function hostBackShow() {
+  const s = hostLoad();
+  $('hostback').classList.toggle('hidden', !s);
+  if (!s) return;
+  $('hostbackcode').textContent = cleanCode(s.code);
+  $('hostbackinfo').textContent = `${s.G.players.map((p) => cleanName(p.name) || '玩家').join('、')}｜朋友那邊會自動重新連上`;
+}
+const waitingBack = () => mode === 'host' && !!room && !!G && G.players.some((_, i) => room.isWaiting(i));
+
+/* 12/22：記住在哪個房間用哪個身分。朋友從 LINE 再點一次連結會開新分頁（身分不一樣），帶著舊身分去問，房主才認得是同一個人 */
+const JOIN_KEY = 'islandtycoon.joined';
+function joinMark() { try { localStorage.setItem(JOIN_KEY, JSON.stringify({ code: roomCode, id: clientId })); } catch {} }
+function joinClaim() {
+  try { const c = JSON.parse(localStorage.getItem(JOIN_KEY)); return c && c.code === roomCode && c.id !== clientId ? String(c.id).slice(0, 64) : ''; } catch { return ''; }
+}
+
 function leaveNet() {
   if (net) net.close();
   clearTimeout(waitTimer);
@@ -1272,6 +1333,7 @@ function showLobby(note) {
   $('game').classList.add('hidden');
   $('lobby').classList.remove('hidden');
   renderLobby();
+  keepAwake();
 }
 
 function renderLobby() {
@@ -1301,12 +1363,14 @@ function renderLobby() {
 }
 
 // ───────── 連線：房主 ─────────
-function hostRoom(tries = 0) {
-  leaveNet(); dailyOn = '';
-  mode = 'host'; roomCode = randomCode(); G = null;
-  room = createRoom({ ver: VER,
+function makeRoom() {
+  return createRoom({ ver: VER,
     send: (conn, msg) => net && net.send(conn, msg),
-    onChange: () => { if (G) render(); else renderLobby(); },
+    onChange: () => {
+      if (netNote.startsWith('等朋友') && !waitingBack()) netNote = ''; /* 接回房間後大家都回來了 */
+      hostSave(); /* 座位有變（朋友重連、開新分頁接手座位）也要存，不然房主這時重新整理，存檔裡還是舊身分 */
+      if (G) render(); else renderLobby();
+    },
     getSync: () => ({ state: snapshot(), log }),
     onEmote: (pi, i) => { // 客人送表情：每人每秒最多一個，房主顯示後轉給所有人
       const now = Date.now();
@@ -1325,21 +1389,60 @@ function hostRoom(tries = 0) {
       return true;
     },
   });
+}
+
+function hostRoom(tries = 0) {
+  leaveNet(); dailyOn = ''; hostDrop(); /* 開新房間：舊的那局不接了 */
+  mode = 'host'; roomCode = randomCode(); G = null;
+  room = makeRoom();
   optsBuild('lobbyopts');
   room.setHostName(myName());
   room.setShort($('lobbylen').value === 'short');
   room.setOff(optsOff(optsRead('lobbyopts')));
   showLobby('開房間中…');
+  hostNet(false, tries);
+}
+
+function hostNet(resume, tries) {
+  const me = {}; link = me; /* 舊連線晚到的事件一律不理 */
   net = openHost(roomCode, {
-    onOpen: () => { netNote = ''; if (G) render(); else renderLobby(); },
-    onData: (conn, msg) => room && room.handle(conn, msg),
-    onClose: (conn) => room && room.connClosed(conn),
+    onOpen: () => { if (link !== me) return; netNote = resume && waitingBack() ? '等朋友重新連上…（1 分鐘內沒回來，先由電腦代打）' : ''; if (G) render(); else renderLobby(); },
+    onData: (conn, msg) => { if (link === me && room) room.handle(conn, msg); },
+    onClose: (conn) => { if (link === me && room) room.connClosed(conn); },
     onError: (type) => {
-      if (type === 'unavailable-id' && tries < 3 && !room.started) return hostRoom(tries + 1); // 房號剛好撞到別人，換一個
+      if (link !== me) return;
+      if (type === 'unavailable-id' && resume && tries < 30) { /* 舊連線還沒被配對伺服器放掉（手機直接被關掉時要等一陣子）：同一個房號過 3 秒再試 */
+        link = null; net.close(); net = null;
+        netNote = `等房號 ${roomCode} 空出來…（第 ${tries + 1} 次）`;
+        if (G) render();
+        setTimeout(() => { if (mode === 'host' && room && !link) hostNet(true, tries + 1); }, 3000);
+        return;
+      }
+      if (type === 'unavailable-id' && !resume && tries < 3 && !room.started) return hostRoom(tries + 1); /* 房號剛好撞到別人，換一個 */
       netNote = netErr(type);
       if (G) render(); else renderLobby();
     },
   });
+}
+
+/* 12/22：接回原本那局：同一個房號、同一份狀態；朋友用原本的身分重連就回到原座位 */
+let graceTimer = null;
+function resumeHost() {
+  const s = hostLoad();
+  if (!s) { hostBackShow(); return; }
+  leaveNet(); dailyOn = '';
+  mode = 'host'; roomCode = cleanCode(s.code);
+  room = makeRoom();
+  if (!room.restore(s.room, HOST_GRACE)) { room = null; mode = 'local'; hostDrop(); hostBackShow(); return; }
+  G = s.G; log = Array.isArray(s.log) ? s.log.map(String).slice(0, 60) : []; selected = null; godNew = [];
+  lastSetup = s.setup && Array.isArray(s.setup.players) ? s.setup : null;
+  myPi = room.hostPi();
+  log.unshift('🔌 房主回來了，朋友會自動重新連上');
+  netNote = '開房間中…';
+  showGame();
+  clearTimeout(graceTimer);
+  graceTimer = setTimeout(() => { if (mode === 'host' && G) { if (netNote.startsWith('等朋友')) netNote = ''; render(); } }, HOST_GRACE + 300);
+  hostNet(true, 0);
 }
 
 function startOnline() {
@@ -1352,6 +1455,7 @@ function startOnline() {
   log = [startLine()];
   selected = null;
   room.announceStart(snapshot());
+  hostSave();
   showGame();
 }
 
@@ -1366,17 +1470,18 @@ function joinRoom(code) {
 function connectGuest() {
   const me = {}; link = me; // 舊連線晚到的事件一律不理
   net = openGuest(roomCode, {
-    onOpen: () => { if (link !== me) return; retries = 0; netNote = ''; net.send({ t: 'hello', clientId, ver: VER }); if (myName()) net.send({ t: 'name', name: myName() }); if (G) render(); else renderLobby(); },
+    onOpen: () => { if (link !== me) return; retries = 0; netNote = ''; net.send({ t: 'hello', clientId, ver: VER, prev: joinClaim() }); if (myName()) net.send({ t: 'name', name: myName() }); if (G) render(); else renderLobby(); },
     onData: (m) => { if (link === me) onHostMsg(m); },
     onClose: () => { if (link === me) guestLost('和房主的連線中斷', false); },
-    onError: (type) => { if (link === me) guestLost(netErr(type), type === 'no-lib' || (type === 'peer-unavailable' && !G && !lobby)); },
+    onError: (type) => { if (link === me) guestLost(G && type === 'peer-unavailable' ? '房主暫時離線' : netErr(type), type === 'no-lib' || (type === 'peer-unavailable' && !G && !lobby)); },
   });
 }
 
 function guestLost(why, fatal) {
   link = null;
   if (net) net.close();
-  if (fatal || retries >= 8) netNote = `${why}${fatal ? '' : '，重連失敗'}，請回主選單`;
+  const max = G ? 48 : 8; /* 12/22：遊戲中多等一會兒（約 2 分半）：房主重新整理、手機被關掉再回到房間要一點時間 */
+  if (fatal || retries >= max) netNote = `${why}${fatal ? '' : '，重連失敗'}，${G && !fatal ? '等房主回到房間後，重新整理這個網頁就能接回去' : '請回主選單'}`;
   else {
     retries++;
     netNote = `${why}，重新連線中（第 ${retries} 次）…`;
@@ -1388,6 +1493,7 @@ function guestLost(why, fatal) {
 function onHostMsg(m) {
   if (!m || mode !== 'guest') return;
   if ((m.t === 'lobby' || m.t === 'sync') && m.ver !== VER) { quit(); alert('房主的遊戲版本和你的不一樣：請兩邊都重新整理網頁（按 F5 或下拉重新載入）再加入'); return; } /* 舊版房主不會送版本號，一樣擋 */
+  if (m.t === 'lobby' || m.t === 'start' || m.t === 'sync') joinMark();
   if (m.t === 'lobby') { lobby = m; renderLobby(); }
   else if (m.t === 'start' || m.t === 'sync') {
     if (m.t === 'start') godNew = [];
@@ -1789,6 +1895,8 @@ $('resume').onclick = () => {
   } catch { $('resume').classList.add('hidden'); }
 };
 $('hostbtn').onclick = () => hostRoom();
+$('hostbackbtn').onclick = resumeHost;
+$('hostbackdrop').onclick = () => { if (confirm('確定不接回這局了嗎？')) { hostDrop(); hostBackShow(); } };
 $('joinbtn').onclick = () => {
   const code = cleanCode($('joincode').value);
   if (code.length === 4) joinRoom(code);

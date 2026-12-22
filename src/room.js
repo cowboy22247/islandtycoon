@@ -4,7 +4,7 @@
 // 客人 → 主機：{t:'hello', clientId, ver}  {t:'char', char}  {t:'name', name}  {t:'act', action}  {t:'emote', i}
 // 主機 → 客人：{t:'lobby', seats, you}  {t:'start', state, you}  {t:'ev', events, state}
 //              {t:'sync', state, log, you}  {t:'full', reason}  {t:'reject'}
-import { CHARACTERS, cleanName } from './data.js?v=422';
+import { CHARACTERS, cleanName } from './data.js?v=425';
 
 const NEXT_KIND = { open: 'bot', bot: 'closed', closed: 'open' };
 
@@ -35,13 +35,18 @@ export function createRoom({ send, onChange = () => {}, onGuestAction = () => fa
       if (!id) return;
       if (ver != null && msg.ver !== ver) return send(conn, { t: 'full', reason: '你和房主的遊戲版本不一樣：請兩邊都重新整理網頁（按 F5 或下拉重新載入）再加入' }); /* 新舊版本混著玩，認不得的新聞、小遊戲會讓舊版當掉 */
       let i = seats.findIndex((s) => s.kind === 'guest' && s.clientId === id); // 重連：回到原座位
+      const prev = String(msg.prev || '').slice(0, 64);
+      if (i < 0 && room.started && prev) { /* 12/22：朋友從 LINE 再點一次連結會開新分頁（身分不一樣），帶著舊身分來：只接手「離線中」的座位，正在玩的人搶不走 */
+        i = seats.findIndex((s) => s.kind === 'guest' && s.clientId === prev && !s.online);
+        if (i >= 0) seats[i].clientId = id;
+      }
       if (i < 0) {
         if (room.started) return send(conn, { t: 'full', reason: '這個房間已經開始遊戲了' });
         i = seats.findIndex((s) => s.kind === 'open');
         if (i < 0) return send(conn, { t: 'full', reason: '房間滿了' });
         Object.assign(seats[i], { kind: 'guest', clientId: id, char: freeChar(i) });
       }
-      Object.assign(seats[i], { conn, online: true });
+      Object.assign(seats[i], { conn, online: true, wait: 0 });
       if (room.started) {
         const s = getSync();
         send(conn, { t: 'sync', state: s.state, log: s.log, you: seats[i].pi, ...tag });
@@ -103,7 +108,27 @@ export function createRoom({ send, onChange = () => {}, onGuestAction = () => fa
   room.announceStart = (state) => {
     for (const [s] of guests()) send(s.conn, { t: 'start', state, you: s.pi });
   };
-  room.isOffline = (pi) => seats.some((s) => s.pi === pi && s.kind === 'guest' && !s.online);
+  room.isOffline = (pi) => seats.some((s) => s.pi === pi && s.kind === 'guest' && !s.online && !(s.wait > Date.now()));
+  room.isWaiting = (pi) => seats.some((s) => s.pi === pi && s.kind === 'guest' && !s.online && s.wait > Date.now()); /* 房主剛接回房間、等這位重新連上 */
+  /* 12/22：房主重新整理後接回原本那局：只存座位（不存連線）。接回時客人都先算「重新連線中」，grace 毫秒內不交給電腦代打 */
+  room.dump = () => ({ seats: seats.map((s) => ({ kind: s.kind, char: s.char, name: s.name || '', clientId: s.clientId, pi: s.pi })), short: room.short, off: room.off, started: room.started });
+  room.restore = (d, grace = 0) => {
+    if (!d || !d.started || !Array.isArray(d.seats) || d.seats.length !== seats.length) return false;
+    const until = Date.now() + grace;
+    d.seats.forEach((x, i) => {
+      x = x && typeof x === 'object' ? x : {};
+      let kind = ['guest', 'bot', 'open', 'closed'].includes(x.kind) ? x.kind : 'closed';
+      if (i === 0) kind = 'host';
+      if (kind === 'open') kind = 'closed';
+      const char = CHARACTERS.some((c) => c.id === x.char) ? x.char : null;
+      Object.assign(seats[i], { kind, char, name: cleanName(x.name), clientId: kind === 'guest' ? String(x.clientId || '').slice(0, 64) : i === 0 ? 'host' : null,
+        pi: Number.isInteger(x.pi) ? x.pi : -1, conn: null, online: i === 0, wait: kind === 'guest' ? until : 0 });
+    });
+    room.short = !!d.short;
+    room.off = Array.isArray(d.off) ? d.off.slice(0, 8).map((v) => String(v).slice(0, 20)) : [];
+    room.started = true;
+    return true;
+  };
   room.hostPi = () => seats[0].pi;
   room.view = view;
   return room;
