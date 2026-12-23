@@ -1,6 +1,6 @@
 // Q 版二頭身角色：全部用程式拼出來，不用外部素材。原點在腳底，臉朝 +z（鏡頭方向）。
 import * as THREE from 'three';
-import { addOutline } from './fx.js?v=427';
+import { addOutline } from './fx.js?v=428';
 
 const lin = (color) => new THREE.Color(color); // 新版 three 會自己處理色彩空間
 const mat = (color, opt = {}) => new THREE.MeshStandardMaterial({ color: lin(color), roughness: 0.75, ...opt });

@@ -1,6 +1,6 @@
 // 規則引擎：純狀態機。state 可直接 JSON 序列化（之後連線同步用）。
 // 用法：createGame() → legalActions(state) → applyAction(state, action) 回傳事件陣列（給動畫用）。
-import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUP_SQUARES, STATIONS, ITEMS, ITEM_IDS, GODS, GOD_IDS, NEWS, NEWS_IDS, FORK, STOCKS, RING, MINIS, nextSq, prevSq } from './data.js?v=427';
+import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUP_SQUARES, STATIONS, ITEMS, ITEM_IDS, GODS, GOD_IDS, NEWS, NEWS_IDS, FORK, STOCKS, RING, MINIS, nextSq, prevSq } from './data.js?v=428';
 
 const N = BOARD.length;
 

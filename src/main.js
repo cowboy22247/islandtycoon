@@ -1,21 +1,22 @@
 // 操作介面：3D 棋盤（view3d.js）＋下方的玩家、按鈕、格子說明。同機輪流＋電腦對手。
-import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=427';
-import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=427';
-import { chooseAction } from './bot.js?v=427';
-import { createView } from './view3d.js?v=427';
-import { playMini, showMiniResult } from './minigames.js?v=427';
-import { helpHTML } from './help.js?v=427';
-import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=427';
-import { charPreview } from './preview.js?v=427';
-import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=427';
+import { cleanName, QUESTS, QUIZ, BOARD, CARDS, CONFIG, GROUPS, CHARACTERS, ITEMS, GODS, NEWS, STOCKS, POOR, MINIS, RING, FORK, DICE_SKINS, SPOT_FACTS, STATION_FACTS, sparkOf, pickChars, seatSwap, seatDedupe, pathFrom } from './data.js?v=428';
+import { createGame, legalActions, applyAction, netWorth, unmortgageCost, ownsGroup, sameAction, buyoutCost, buyPrice, buildCost, rentOf, rentFor, salaryOf, awards, AWARDS, questProgress, teamWorth, wonGame, jackpotOf, shopPrice, goalDist, wantedLead, headlineOf, diceLuck, bigSwing } from './engine.js?v=428';
+import { chooseAction } from './bot.js?v=428';
+import { createView } from './view3d.js?v=428';
+import { playMini, showMiniResult } from './minigames.js?v=428';
+import { helpHTML } from './help.js?v=428';
+import { sfx, isMuted, setMuted, isMusicOn, setMusic, musicResume } from './sfx.js?v=428';
+import { charPreview } from './preview.js?v=428';
+import { careerRecord, careerClear, careerHTML, careerLoad, miniStars, starText, quizLearn, quizLoad, quizUnlocked, godsAdd, godsLoad, critterAdd, CRITTER_RANKS, lapsLoad, lapsRank, spotsAdd, spotsLoad, streakNext, dayBefore, dailyShareLine } from './career.js?v=428';
 let critFor = null, critThisGame = 0; /* 第 267 輪：這一局點到草地石虎幾次（G 換了就重算），結算精彩時刻用 */
 window.addEventListener('critterfound', (e) => { /* 點到草地上的石虎：生涯紀錄「發現石虎」+1；剛好升級就把恭喜字樣交回 view3d 冒在石虎頭上 */
   if (critFor !== G) { critFor = G; critThisGame = 0; } critThisGame++;
   const n = critterAdd(), up = CRITTER_RANKS.find(([k]) => k === n);
   if (up && e.detail) e.detail.up = `🎉 升級「${up[1]}」！（發現 ${n} 次）`;
 });
-import { createRoom } from './room.js?v=427';
-import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=427';
+import { createRoom } from './room.js?v=428';
+import { openHost, openGuest, randomCode, cleanCode } from './net.js?v=428';
+import { qrSvg } from './qr.js?v=428';
 
 const $ = (id) => document.getElementById(id);
 const XMAS = new Date().getMonth() === 11 || /[?&]season=xmas/.test(location.search); /* 12 月（或網址加 ?season=xmas）：聖誕樹、聖誕老公公新聞 */
@@ -1383,6 +1384,7 @@ function renderLobby() {
   }).join('');
   $('lobbystart').classList.toggle('hidden', mode !== 'host');
   $('copylink').classList.toggle('hidden', mode !== 'host');
+  qrShow();
   $('lobbylenrow').classList.toggle('hidden', mode !== 'host');
   $('lobbyopts').classList.toggle('hidden', mode !== 'host');
   $('lobbynewbierow').classList.toggle('hidden', mode !== 'host');
@@ -1948,6 +1950,20 @@ $('lobbylen').onchange = () => { if (room && mode === 'host') room.setShort(lenP
 $('lobbyleave').onclick = quit;
 /* 12/20 上線：邀請連結多帶 openExternalBrowser=1：LINE 看到會改用手機的 Chrome／Safari 開，不然在 LINE 內建瀏覽器裡玩，切回聊天室就可能斷線（別的 App 不認得這個參數，沒影響） */
 const inviteUrl = (code) => `${location.origin}${location.pathname}?room=${code}&openExternalBrowser=1`;
+/* 12/22 房間 QR code：朋友就在旁邊時，用手機相機掃一下就進房間，不用傳連結。內容跟「複製邀請連結」一樣，在自己的裝置上畫（src/qr.js） */
+let qrOpen = false, qrFor = '';
+function qrShow() {
+  const host = mode === 'host', open = host && qrOpen;
+  $('qrbtn').classList.toggle('hidden', !host);
+  $('qrbtn').textContent = open ? '收起 QR code' : '📱 朋友在旁邊？掃 QR code 加入';
+  $('qrbtn').setAttribute('aria-expanded', String(open));
+  $('qrbox').classList.toggle('hidden', !open);
+  if (!open) return;
+  const url = inviteUrl(roomCode);
+  if (qrFor !== url) { $('qrimg').innerHTML = qrSvg(url); qrFor = url; }
+  $('qrnote').textContent = ['localhost', '127.0.0.1'].includes(location.hostname) ? '⚠️ 這是本機試玩的網址，別人的手機開不了；要跟朋友玩請用線上版開房間' : `用手機相機掃，就會進到房間 ${roomCode}`;
+}
+$('qrbtn').onclick = () => { qrOpen = !qrOpen; qrShow(); if (qrOpen) $('qrbox').scrollIntoView({ block: 'nearest' }); };
 $('copylink').onclick = async () => {
   const url = inviteUrl(roomCode);
   try { await navigator.clipboard.writeText(url); $('copylink').textContent = '已複製 ✓'; }

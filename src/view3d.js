@@ -1,11 +1,11 @@
 // 3D 棋盤畫面：迷你模型風。只負責「畫」和「演」，規則全在 engine.js。
 // createView(stage, { onPick }) → { reset(state), sync(state), play(events), select(sq), setSpeed(n) }
-import { BOARD, GROUPS, CHARACTERS, CONFIG, ITEMS, GODS, NEWS, STOCKS, RING, FORK, QUIZ, MEET_LINES, MEET_TEAM, MEET_TEAMS, RENT_LINES, RENT_LINE_MIN, HOME_LINES } from './data.js?v=427';
+import { BOARD, GROUPS, CHARACTERS, CONFIG, ITEMS, GODS, NEWS, STOCKS, RING, FORK, QUIZ, MEET_LINES, MEET_TEAM, MEET_TEAMS, RENT_LINES, RENT_LINE_MIN, HOME_LINES } from './data.js?v=428';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { makeChar } from './chars.js?v=427';
-import { addOutline, createParticles, createPost } from './fx.js?v=427';
-import { sfxEvent, sfx } from './sfx.js?v=427';
+import { makeChar } from './chars.js?v=428';
+import { addOutline, createParticles, createPost } from './fx.js?v=428';
+import { sfxEvent, sfx } from './sfx.js?v=428';
 
 const SIDE = RING / 4, S = SIDE + 1; // 每邊幾步、每邊幾格（含兩個角）
 const L = 2.7 + (SIDE - 1), H = L / 2, PLOT = 0.9;

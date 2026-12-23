@@ -467,6 +467,10 @@
     border:2px solid var(--ink); border-radius:12px; background:#fff; color:var(--ink); }
   #roomcode { text-align:center; font-size:44px; font-weight:900; letter-spacing:.2em; margin:2px 0 6px; }
   #lobby .slot { min-height:52px; }
+  .qrrow { text-align:center; margin:0 0 8px; }
+  #qrbox { text-align:center; margin:0 0 10px; }
+  #qrimg svg { display:block; width:min(260px, 72vw); height:auto; margin:0 auto; border:2px solid var(--line); border-radius:14px; background:#fff; }
+  #qrbox .sub { margin:6px 0 0; }
 </style>
 </head>
 <body>
@@ -522,6 +526,8 @@
     <h1>🍉 連線房間</h1>
     <div class="sub">房號</div>
     <div id="roomcode"></div>
+    <div class="qrrow"><button class="small hidden" id="qrbtn" aria-expanded="false" aria-controls="qrbox">📱 朋友在旁邊？掃 QR code 加入</button></div>
+    <div id="qrbox" class="hidden"><div id="qrimg"></div><div class="sub" id="qrnote"></div></div>
     <div class="sub" id="lobbynote"></div>
     <div id="seats"></div>
     <div class="slot"><span class="no">名字</span><input id="myname" class="nameinput" style="flex:1" placeholder="不填就用角色的名字" maxlength="8" autocomplete="off"></div>
@@ -568,6 +574,6 @@
 <div id="miniresult" class="hidden"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script type="module" src="src/main.js?v=427"></script>
+<script type="module" src="src/main.js?v=428"></script>
 </body>
 </html>

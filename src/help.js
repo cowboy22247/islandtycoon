@@ -1,7 +1,7 @@
 // 玩法說明：內容直接從資料表產生（卡片、神明、新聞、小遊戲、稱號），改了數值這裡會跟著變。
-import { CONFIG, ITEMS, GODS, NEWS, MINIS, STOCKS, POOR, CHARACTERS, QUESTS } from './data.js?v=427';
-import { PERSONA } from './bot.js?v=427';
-import { AWARDS } from './engine.js?v=427';
+import { CONFIG, ITEMS, GODS, NEWS, MINIS, STOCKS, POOR, CHARACTERS, QUESTS } from './data.js?v=428';
+import { PERSONA } from './bot.js?v=428';
+import { AWARDS } from './engine.js?v=428';
 
 const AWARD_RULE = {
   used: '用最多張道具卡', laps: '繞最多圈', revive: '破產後在小遊戲拿第一復活',
@@ -73,6 +73,7 @@ export function helpHTML(off = {}) {
     row('🦸', '選角色', '開局畫面點角色選單，下面的展示框會秀那個角色和他的特長；生涯紀錄可以收集每個角色的勝場'),
     row('👆', '戳角色', '點棋盤上的角色，他會彈一下、轉一圈跟你說句話（純好玩，不影響遊戲）'),
     row('🔁', '再來一局', '結算畫面可以用同樣的人和設定直接再開一局（連線時由房主按）'),
+    row('📱', '房間 QR code', '朋友就在旁邊時，房主在房間畫面按「掃 QR code 加入」，朋友用手機相機掃一下就進來，不用傳連結'),
     row('😀', '連線表情', '連線時玩家卡上方有一排表情，點了大家都看得到'),
     row('⏰', '有人不在', '連線時輪到的人 40 秒沒動作，房主可以按「幫他走這一步」'),
     row('🎮', '練習', '開局畫面的「練習小遊戲」可以先練手感，還會告訴你贏過多少電腦'),
